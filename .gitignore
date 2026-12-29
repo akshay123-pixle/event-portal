@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+uploads/
+apps/api/src/generated/
+.env
+*.log
+.DS_Store
+
+# Local tooling, not part of the submission
+.claude/
+.mcp.json
+.taste-skill/
+.playwright-mcp/
+PROJECT_PROMPT.md
+.npmrc
