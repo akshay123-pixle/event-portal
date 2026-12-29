@@ -20,6 +20,11 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default(path.resolve(import.meta.dirname, '../../uploads')),
+  /** Folder of the built web app. Defaults to apps/web/dist. */
+  WEB_DIR: z
+    .string()
+    .min(1)
+    .default(path.resolve(import.meta.dirname, '../../../web/dist')),
 });
 
 export type Env = z.infer<typeof envSchema>;

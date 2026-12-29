@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import pg from 'pg';
 
-/** Prepares the test database, then runs the API in this process. Starts in apps/api. */
+/** Builds the web app, prepares the test database, then runs the server. Starts in apps/api. */
 const require = createRequire(import.meta.url);
-const run = (...args: string[]) => {
-  const { status } = spawnSync(process.execPath, args, { stdio: 'inherit' });
+const run = (args: string[], cwd?: string) => {
+  const { status } = spawnSync(process.execPath, args, { stdio: 'inherit', cwd });
   if (status !== 0) process.exit(status ?? 1);
 };
 
@@ -16,14 +17,15 @@ if (!new URL(databaseUrl).pathname.endsWith('_e2e_test')) {
   );
 }
 
-run(require.resolve('prisma/build/index.js'), 'migrate', 'deploy');
+run([path.resolve('../../node_modules/vite/bin/vite.js'), 'build'], '../web');
+run([require.resolve('prisma/build/index.js'), 'migrate', 'deploy']);
 
 // Start every run with the same data, so events left by earlier runs cannot fill the first page.
 const client = new pg.Client(databaseUrl);
 await client.connect();
 await client.query('TRUNCATE events, categories, sessions CASCADE');
 await client.end();
-run('--import', 'tsx', 'prisma/seed.ts');
+run(['--import', 'tsx', 'prisma/seed.ts']);
 
 const { register } = (await import('tsx/esm/api')) as { register: () => void };
 register();

@@ -1,8 +1,10 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../src/config/env.js';
 import { createPrismaClient } from '../src/lib/prisma.js';
-import { createTestPrisma, createTestServer } from './helpers.js';
+import { createTestPrisma, createTestServer, webDir } from './helpers.js';
 
 const prisma = createTestPrisma();
 const { app } = createTestServer(prisma);
@@ -38,6 +40,40 @@ describe('app', () => {
       .send('{"broken":');
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({ error: { code: 'BAD_REQUEST' } });
+  });
+});
+
+describe('web app', () => {
+  mkdirSync(path.join(webDir, 'assets'));
+  writeFileSync(path.join(webDir, 'index.html'), '<title>Event Portal</title>');
+  writeFileSync(path.join(webDir, 'assets/app-1a2b.js'), 'start()');
+  const { app: site } = createTestServer(prisma);
+
+  it('answers every page address with the web app, never kept by the browser unchecked', async () => {
+    for (const page of ['/', '/mine', '/admin/events', '/events/123']) {
+      const res = await request(site).get(page).expect(200);
+      expect(res.text).toContain('Event Portal');
+      expect(res.headers['cache-control']).toBe('no-cache');
+    }
+  });
+
+  it('lets browsers keep built files for good', async () => {
+    const res = await request(site).get('/assets/app-1a2b.js').expect(200);
+    expect(res.headers['cache-control']).toContain('immutable');
+  });
+
+  it('does not answer a missing API route, photo or script with a page', async () => {
+    for (const address of ['/api/v1/nope', '/uploads/nope.webp', '/assets/nope.js']) {
+      const res = await request(site).get(address).expect(404);
+      expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    }
+  });
+
+  it('allows photo previews and does not force HTTPS on a plain HTTP address', async () => {
+    const res = await request(site).get('/');
+    const policy = res.headers['content-security-policy'];
+    expect(policy).toMatch(/img-src [^;]*blob:/);
+    expect(policy).not.toContain('upgrade-insecure-requests');
   });
 });
 

@@ -20,7 +20,7 @@ import type { Storage } from './storage/storage.js';
 export interface ServerDependencies {
   prisma: PrismaClient;
   logger: Logger;
-  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR'>;
+  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR' | 'WEB_DIR'>;
   /** Defaults to the upload folder on this computer. */
   storage?: Storage;
 }

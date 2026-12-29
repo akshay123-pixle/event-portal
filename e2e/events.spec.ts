@@ -62,6 +62,7 @@ test('an event is added, waits, and can be deleted by its owner', async ({ page,
 
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Delete event' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'My events' })).toBeVisible();
   await expect(page).toHaveURL('/mine');
   await expect(page.getByText(title)).toBeHidden();
 });

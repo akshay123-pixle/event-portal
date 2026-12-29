@@ -16,7 +16,7 @@ server.on('error', (err) => {
 });
 
 server.listen(env.PORT, () => {
-  logger.info(`API listening on http://localhost:${env.PORT}/api/v1`);
+  logger.info(`Event Portal is listening on http://localhost:${env.PORT}`);
 });
 
 let stopping = false;

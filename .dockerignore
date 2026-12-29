@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/generated
+**/uploads
+**/test-results
+**/.env
+.git
+.claude
+.mcp.json
+.npmrc
+.playwright-mcp
+.taste-skill
+PROJECT_PROMPT.md
+database
+docs
+e2e
+*.zip

@@ -13,6 +13,7 @@ export function createTestPrisma(): PrismaClient {
 }
 
 export const uploadDir = mkdtempSync(path.join(tmpdir(), 'event-portal-test-'));
+export const webDir = mkdtempSync(path.join(tmpdir(), 'event-portal-web-'));
 
 export function createTestServer(prisma: PrismaClient, storage?: Storage) {
   return createHttpServer({
@@ -22,6 +23,7 @@ export function createTestServer(prisma: PrismaClient, storage?: Storage) {
       ALLOWED_ORIGINS: ['http://localhost:5173'],
       COOKIE_SECURE: false,
       UPLOAD_DIR: uploadDir,
+      WEB_DIR: webDir,
     },
     ...(storage && { storage }),
   });

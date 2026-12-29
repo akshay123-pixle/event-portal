@@ -1,5 +1,4 @@
 import express, { type Express } from 'express';
-import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.js';
 import type { Logger } from './lib/logger.js';
@@ -8,6 +7,8 @@ import { requireAuth } from './middleware/auth.js';
 import { checkOrigin } from './middleware/check-origin.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFound } from './middleware/not-found.js';
+import { securityHeaders } from './middleware/security-headers.js';
+import { webApp } from './middleware/web-app.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
@@ -24,7 +25,7 @@ import { UPLOADS_PATH } from './storage/local-storage.js';
 export interface AppDependencies {
   prisma: PrismaClient;
   logger: Logger;
-  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR'>;
+  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR' | 'WEB_DIR'>;
   authService: AuthService;
   categoryService: CategoryService;
   eventService: EventService;
@@ -39,8 +40,10 @@ export function createApp(deps: AppDependencies): Express {
   const categories = createCategoryController(deps.categoryService);
   const loggedIn = requireAuth(deps.authService);
 
-  app.use(pinoHttp({ logger: deps.logger }));
-  app.use(helmet());
+  // Health checks repeat every few seconds and would hide everything else.
+  const autoLogging = { ignore: (req: { url?: string }) => req.url === '/api/v1/health' };
+  app.use(pinoHttp({ logger: deps.logger, autoLogging }));
+  app.use(securityHeaders(config.COOKIE_SECURE));
   // File names are random and never reused, so browsers can keep photos for good.
   app.use(
     UPLOADS_PATH,
@@ -57,6 +60,7 @@ export function createApp(deps: AppDependencies): Express {
   app.get('/api/v1/categories', loggedIn, categories.list);
   app.use('/api/v1/admin', loggedIn, adminRoutes(events, categories));
 
+  app.use(webApp(config.WEB_DIR));
   app.use(notFound);
   app.use(errorHandler);
 

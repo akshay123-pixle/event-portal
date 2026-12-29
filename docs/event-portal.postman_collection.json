@@ -1,0 +1,1027 @@
+{
+  "info": {
+    "name": "Event Portal API",
+    "description": "Run the requests from top to bottom, or use **Run collection**. Cookies and ids are carried over automatically.\n\nThe demo password is in the collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Login",
+      "item": [
+        {
+          "name": "Health check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health"]
+            },
+            "description": "Is the API running and connected to its database?"
+          },
+          "response": []
+        },
+        {
+          "name": "Login with a wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code is INVALID_CREDENTIALS', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Unknown usernames and wrong passwords get the same answer. After 5 failures for one username within 15 minutes, login is refused with 429.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"priya\",\n  \"password\": \"wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login as a user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Sets an HttpOnly cookie that Postman sends with every later request. Ends any other login of this account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"priya\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Who is logged in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('Is priya', () => pm.expect(result.user.username).to.eql('priya'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            },
+            "description": "The current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Set the time zone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/me/timezone",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "me", "timezone"]
+            },
+            "description": "An IANA name. Event times are read and shown in this zone.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"timezone\": \"Asia/Kolkata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Events (user)",
+      "item": [
+        {
+          "name": "List categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json().data;",
+                  "pm.collectionVariables.set('categoryId', result[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories"]
+            },
+            "description": "The full category tree."
+          },
+          "response": []
+        },
+        {
+          "name": "Add an event for later",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Tomorrow at 10:00 on the user's own clock.",
+                  "const day = new Date(Date.now() + 86400000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('publishAt', `${day}T10:00`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json().data;",
+                  "pm.collectionVariables.set('waitingEventId', result.id);",
+                  "pm.test('Is not published yet', () => pm.expect(result.status).to.eql('unpublished'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events"]
+            },
+            "description": "The event stays out of the public list until `publishAt`, which is on the user's own clock. If the photos show a warning, choose any image files.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Team lunch",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "description",
+                  "value": "Food, music and a short speech.",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "publishAt",
+                  "value": "{{publishAt}}",
+                  "type": "text",
+                  "description": "YYYY-MM-DDTHH:mm in the user's time zone"
+                },
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": ["apps/api/prisma/seed-photos/meeting-room.webp"],
+                  "description": "1 to 10 JPEG, PNG or WebP photos, 5 MB each"
+                },
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": ["apps/api/prisma/seed-photos/bread-market.webp"],
+                  "description": "1 to 10 JPEG, PNG or WebP photos, 5 MB each"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add an event now",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json().data;",
+                  "pm.collectionVariables.set('eventId', result.id);",
+                  "pm.test('Is published', () => pm.expect(result.status).to.eql('published'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events"]
+            },
+            "description": "Send either `publishNow` or `publishAt`, not both.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Office open day",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "description",
+                  "value": "Come and look around.",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "publishNow",
+                  "value": "true",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": ["apps/api/prisma/seed-photos/meeting-room.webp"],
+                  "description": "1 to 10 JPEG, PNG or WebP photos, 5 MB each"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add an event with mistakes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code is VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events"]
+            },
+            "description": "Every problem is reported at once, by field.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "",
+                  "type": "text",
+                  "description": ""
+                },
+                {
+                  "key": "description",
+                  "value": "",
+                  "type": "text",
+                  "description": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List published events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('Waiting event is hidden', () => pm.expect(result.map((e) => e.id)).to.not.include(pm.collectionVariables.get('waitingEventId')));",
+                  "pm.test('Published event is listed', () => pm.expect(result.map((e) => e.id)).to.include(pm.collectionVariables.get('eventId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "From 1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12",
+                  "description": "1 to 50"
+                }
+              ]
+            },
+            "description": "Newest first, with times in the user's time zone. Waiting events never appear here."
+          },
+          "response": []
+        },
+        {
+          "name": "List my events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/mine?status=unpublished",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events", "mine"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "unpublished",
+                  "description": "published or unpublished. Leave out for both."
+                }
+              ]
+            },
+            "description": "The user's own events, including waiting ones."
+          },
+          "response": []
+        },
+        {
+          "name": "Get one event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/{{waitingEventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events", "{{waitingEventId}}"]
+            },
+            "description": "A waiting event can be opened by its owner only."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete my event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events", "{{eventId}}"]
+            },
+            "description": "Moves the user's own event to the trash. An admin can restore it."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin API is refused for users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error code is FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events"]
+            },
+            "description": "Roles are checked on the server."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Admin",
+      "item": [
+        {
+          "name": "Login as the admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Replaces Priya's cookie in Postman.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List all events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events?page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "unpublished",
+                  "description": "published, unpublished or deleted. Leave out for all.",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "lunch",
+                  "description": "Part of a title or username",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "From 1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12",
+                  "description": "1 to 50"
+                }
+              ]
+            },
+            "description": "Every event with its creator and photo details."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter: published",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('All are published', () => result.forEach((e) => pm.expect(e.status).to.eql('published')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events?status=published",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "published",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Events whose publish time has passed."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter: not published",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('All are waiting', () => result.forEach((e) => pm.expect(e.status).to.eql('unpublished')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events?status=unpublished",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "unpublished",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Events still waiting for their publish time."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter: trash",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events?status=deleted",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "deleted",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Temporarily deleted events."
+          },
+          "response": []
+        },
+        {
+          "name": "Search by username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events?q=priya",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "priya",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Can be combined with a status."
+          },
+          "response": []
+        },
+        {
+          "name": "Preview any event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events/{{waitingEventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events", "{{waitingEventId}}"]
+            },
+            "description": "Whoever added it and whatever its status."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete temporarily",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events/{{waitingEventId}}?mode=temporary",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events", "{{waitingEventId}}"],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "temporary",
+                  "description": "temporary or permanent"
+                }
+              ]
+            },
+            "description": "Moves the event to the trash."
+          },
+          "response": []
+        },
+        {
+          "name": "Restore",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events/{{waitingEventId}}/restore",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events", "{{waitingEventId}}", "restore"]
+            },
+            "description": "Takes the event out of the trash."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete permanently",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/events/{{waitingEventId}}?mode=permanent",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "events", "{{waitingEventId}}"],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "permanent",
+                  "description": "temporary or permanent"
+                }
+              ]
+            },
+            "description": "Removes the event, its photo records and its files. This cannot be undone."
+          },
+          "response": []
+        },
+        {
+          "name": "Add a category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json().data;",
+                  "pm.collectionVariables.set('parentId', result.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "categories"]
+            },
+            "description": "Without `parentId` it is added at the top level. Names must be unique under the same parent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Category {{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add a category inside it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json().data;",
+                  "pm.test('Path has two levels', () => pm.expect(result.path).to.have.length(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "categories"]
+            },
+            "description": "Categories can be nested to any depth.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Inside\",\n  \"parentId\": \"{{parentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add the same category again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code is CATEGORY_EXISTS', () => pm.expect(pm.response.json().error.code).to.eql('CATEGORY_EXISTS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "categories"]
+            },
+            "description": "Upper and lower case count as the same.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"INSIDE\",\n  \"parentId\": \"{{parentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Log out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "Ends the session and clears the cookie."
+          },
+          "response": []
+        },
+        {
+          "name": "Requests after logging out are refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code is UNAUTHENTICATED', () => pm.expect(pm.response.json().error.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "events"]
+            },
+            "description": "Every request checks the session in the database."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "password",
+      "value": "Demo@12345"
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "publishAt",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "waitingEventId",
+      "value": ""
+    },
+    {
+      "key": "parentId",
+      "value": ""
+    }
+  ]
+}

@@ -16,3 +16,6 @@ apps/api/src/generated/
 .playwright-mcp/
 PROJECT_PROMPT.md
 .npmrc
+
+# Submission archive
+*.zip
