@@ -1,0 +1,178 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+ * Wayfinding: one signal yellow, ink, cool neutral surfaces, and clock-like numerals.
+ * Yellow is only ever a background for ink, because yellow text is hard to read.
+ */
+:root {
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --ink: #14181b;
+  --muted: #586169;
+  --line: #d5dbdd;
+  --control: #7b858c;
+  --signal: #ffc61a;
+  --on-signal: #14181b;
+  --board: #14181b;
+  --on-board: #f1f4f4;
+  --board-muted: #a3adb3;
+  --live: #0b6b4b;
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0e1113;
+  --surface: #171c1f;
+  --ink: #f1f4f4;
+  --muted: #a3adb3;
+  --line: #2c3438;
+  --control: #717c83;
+  --board: #1d2327;
+  --live: #64d3a5;
+  --danger: #ff9a8f;
+  --on-danger: #2a0704;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+  --color-board: var(--board);
+  --color-on-board: var(--on-board);
+  --color-board-muted: var(--board-muted);
+  --color-live: var(--live);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --radius-sign: 4px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role='button'],
+  label:has(input) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--signal);
+  }
+  ::selection {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  dialog {
+    margin: auto;
+  }
+}
+
+/* Wide numerals of equal width, so a running clock never shifts. */
+@utility clock {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-stretch: 125%;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.85;
+}
+
+@utility sign {
+  font-stretch: 108%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+@utility press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* The moment an event goes live: signal yellow sweeps over the waiting sign. */
+@utility go-live {
+  animation: go-live 700ms cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+@keyframes go-live {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* Lines that join each nested category to its parent. Rows are 3rem high. */
+.branch .branch::before,
+.branch .branch::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(var(--indent) * -1);
+  border-color: var(--control);
+}
+.branch .branch::before {
+  height: 100%;
+  border-left-width: 2px;
+}
+.branch .branch:last-child::before {
+  height: 1.5rem;
+}
+.branch .branch::after {
+  width: var(--indent);
+  height: 1.5rem;
+  border-bottom-width: 2px;
+}
+.branch {
+  --indent: 1rem;
+}
+@media (min-width: 48rem) {
+  .branch {
+    --indent: 1.75rem;
+  }
+}
+
+dialog[open] {
+  animation: arrive 220ms var(--ease-out);
+}
+dialog::backdrop {
+  background: rgb(10 13 15 / 0.6);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

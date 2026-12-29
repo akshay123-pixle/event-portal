@@ -1,10 +1,21 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules', '**/dist', '**/coverage', '**/generated', '.claude'] },
+  {
+    ignores: [
+      '**/test-results',
+      '**/playwright-report',
+      '**/node_modules',
+      '**/dist',
+      '**/coverage',
+      '**/generated',
+      '.claude',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.ts', '**/*.tsx'],
@@ -21,7 +32,15 @@ export default tseslint.config(
       'no-console': 'error',
     },
   },
-  { files: ['apps/api/**/*.ts', '*.js'], languageOptions: { globals: globals.node } },
+  {
+    files: ['apps/api/**/*.ts', 'e2e/**/*.ts', '*.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended],
+  },
+  { files: ['apps/web/public/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['apps/api/prisma/**/*.ts'], rules: { 'no-console': 'off' } },
   prettier,
 );

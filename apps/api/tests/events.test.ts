@@ -194,11 +194,14 @@ describe('publishing', () => {
   it('lets the owner see their own waiting events', async () => {
     const { id } = await insert('Waiting', HOUR);
     await insert('Live', -HOUR);
+    await insert('Later', 2 * HOUR);
     await priya.get(`/api/v1/events/${id}`).expect(200);
     expect(titlesOf(await priya.get('/api/v1/events'))).toEqual(['Live']);
-    expect(titlesOf(await priya.get('/api/v1/events/mine'))).toEqual(['Waiting', 'Live']);
+    expect(titlesOf(await priya.get('/api/v1/events/mine'))).toEqual(['Later', 'Waiting', 'Live']);
+    // The next one to go live comes first.
     expect(titlesOf(await priya.get('/api/v1/events/mine?status=unpublished'))).toEqual([
       'Waiting',
+      'Later',
     ]);
     expect(titlesOf(await james.get('/api/v1/events/mine'))).toEqual([]);
   });

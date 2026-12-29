@@ -61,11 +61,13 @@ export function createEventRepository(prisma: PrismaClient) {
 
     async findPage(filter: EventFilter, now: Date, { page, limit }: Page) {
       const where = toWhere(filter, now);
+      // Waiting events start with the next one to go live. Every other list starts with the newest.
+      const order = filter.status === 'unpublished' ? 'asc' : 'desc';
       const [events, total] = await Promise.all([
         prisma.event.findMany({
           where,
           select: fields,
-          orderBy: [{ publishAt: 'desc' }, { id: 'desc' }],
+          orderBy: [{ publishAt: order }, { id: order }],
           skip: (page - 1) * limit,
           take: limit,
         }),
