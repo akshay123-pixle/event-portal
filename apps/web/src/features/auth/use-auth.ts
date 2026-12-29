@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext } from 'react';
 import { api, ApiError } from '../../lib/api';
 import type { User } from '../../lib/types';
 import { authKey, type AuthState, startSession } from './session';
@@ -19,9 +20,15 @@ export const useAuth = () =>
     },
   });
 
+/**
+ * Set once, around every page behind the login. Pages must not read the user from the query: it
+ * empties on logout a moment before the pages are taken away.
+ */
+export const UserContext = createContext<User | null>(null);
+
 /** The logged-in user. Only for pages behind the login. */
 export function useUser(): User {
-  const user = useAuth().data?.user;
+  const user = useContext(UserContext);
   if (!user) throw new Error('useUser was used outside the logged-in pages');
   return user;
 }

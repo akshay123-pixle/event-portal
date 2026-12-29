@@ -57,3 +57,27 @@ test('a browser that missed the message gets it on its next request', async ({ b
     await browser.close();
   }
 });
+
+test('a page that is still updating while it is logged out does not break', async ({ page }) => {
+  // React Query announces changes with a zero timeout. Making it late leaves time for the page's
+  // clocks to tick after the login is gone but before the page has been told.
+  await page.addInitScript(() => {
+    const original = window.setTimeout.bind(window);
+    const delayed = (run: () => void, ms?: number) => original(run, ms || 1500);
+    window.setTimeout = delayed as typeof window.setTimeout;
+  });
+  await page.goto('/login');
+  await fillLogin(page, 'priya');
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+  // Leave time for the page to load its events and connect.
+  await page.waitForTimeout(4000);
+
+  const browser = await chromium.launch();
+  try {
+    const other = await browser.newContext({ baseURL: test.info().project.use.baseURL ?? '' });
+    await logIn(await other.newPage(), 'priya');
+    await expect(page.getByRole('heading', { name: message })).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});

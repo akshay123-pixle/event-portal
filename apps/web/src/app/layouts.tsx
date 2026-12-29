@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, ScrollRestoration } from 'react-router
 import { Button } from '../components/button';
 import { Message } from '../components/message';
 import { ThemeToggle } from '../components/theme-toggle';
-import { useAuth, useLogout, useUser } from '../features/auth/use-auth';
+import { useAuth, useLogout, UserContext, useUser } from '../features/auth/use-auth';
 import { useSessionSocket } from '../features/auth/use-session-socket';
 import { LocalClock, TimezoneOffer } from '../features/auth/timezone';
 
@@ -38,7 +38,12 @@ export function RequireLogin() {
     );
   }
   if (!data) return null;
-  return data.user ? <LoggedIn /> : <Navigate to="/login" replace />;
+  if (!data.user) return <Navigate to="/login" replace />;
+  return (
+    <UserContext value={data.user}>
+      <LoggedIn />
+    </UserContext>
+  );
 }
 
 function LogoutButton({ className = '' }: { className?: string }) {
