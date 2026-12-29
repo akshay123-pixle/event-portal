@@ -183,11 +183,17 @@ describe('login rate limit', () => {
     expect((await login(agent)).status).toBe(429);
   });
 
-  it('tells visitors behind a trusted proxy apart, and ignores addresses they make up', async () => {
-    const { app: online } = createTestServer(prisma, { TRUSTED_PROXIES: 1 });
-    // The proxy adds the real address at the end. Anything before it came from the visitor.
+  it('tells visitors behind trusted proxies apart, and ignores addresses they make up', async () => {
+    const { app: online } = createTestServer(prisma, { TRUSTED_PROXIES: 3 });
+    // As on Render: the first proxy adds the visitor's address, and the next ones add each other.
+    // Anything before those came from the visitor.
+    const proxies = '192.0.2.1, 10.0.0.1';
     const attempt = (address: string, username: string, password?: string) =>
-      login(request.agent(online).set('X-Forwarded-For', address), username, password);
+      login(
+        request.agent(online).set('X-Forwarded-For', `${address}, ${proxies}`),
+        username,
+        password,
+      );
     for (let i = 0; i < MAX_FAILURES_PER_IP; i++) {
       await attempt(`198.51.100.${i}, 203.0.113.1`, `user${i}`, 'nope');
     }

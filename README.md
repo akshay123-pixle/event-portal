@@ -4,6 +4,8 @@ An event management portal. Users add events with photos and a publish time, and
 
 **Stack:** Node.js 24, Express 5, TypeScript, PostgreSQL 17, Prisma, Socket.IO, React 19, Tailwind CSS 4
 
+**Live copy:** <https://event-portal-t5s0.onrender.com>. It sleeps when nobody uses it, so the first visit can take about a minute. Use the demo logins below.
+
 ## Run it with Docker
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), running. In this folder:

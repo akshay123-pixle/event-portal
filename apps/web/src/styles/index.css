@@ -195,6 +195,13 @@ body:has([data-stage]) .site-header > :not(nav) {
 body:has(.event-page) .site-end {
   display: none;
 }
+/* The time zone offer floats at the bottom, so the last button can be scrolled clear of it. */
+body:has(aside[aria-label='Time zone']) .site-end {
+  height: 12rem;
+}
+body:has(aside[aria-label='Time zone']) .event-page {
+  padding-bottom: 12rem;
+}
 [data-stage] {
   margin-top: calc(var(--header) * -1);
 }
