@@ -128,6 +128,17 @@ CREATE TABLE public.sessions (
 
 
 --
+-- Name: stored_files; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.stored_files (
+    key character varying(255) NOT NULL,
+    content bytea NOT NULL,
+    created_at timestamp(3) with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -148,6 +159,7 @@ CREATE TABLE public.users (
 --
 
 INSERT INTO public._prisma_migrations (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count) VALUES ('51fe110d-aeb9-480f-88e7-bb9b134e2bc0', 'cea20bd41575488182a3b76b223c4dc10d94af2f6162bb4428821dcb7868f857', '2026-12-29 18:46:01.950323+00', '20261229000000_init', NULL, NULL, '2026-12-29 18:46:01.895204+00', 1);
+INSERT INTO public._prisma_migrations (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count) VALUES ('29710ba2-dfe8-44a2-acf2-d6b1c8498711', 'a6f92131ed7a1b94bb2b52fae155b98f02dee874a488cafc1c0f44adf479c1c4', '2026-12-29 19:38:32.876263+00', '20261230000000_stored_files', NULL, NULL, '2026-12-29 19:38:32.865024+00', 1);
 
 
 --
@@ -206,6 +218,12 @@ INSERT INTO public.events (id, title, description, category_id, created_by, publ
 
 
 --
+-- Data for Name: stored_files; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -252,6 +270,14 @@ ALTER TABLE ONLY public.events
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: stored_files stored_files_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stored_files
+    ADD CONSTRAINT stored_files_pkey PRIMARY KEY (key);
 
 
 --

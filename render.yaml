@@ -1,0 +1,21 @@
+# Free online copy on Render. README.md explains the steps.
+services:
+  - type: web
+    name: event-portal
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    # The database is prepared from a computer, so the site wakes up faster.
+    dockerCommand: node dist/server.js
+    envVars:
+      # The connection string from Neon. Render asks for it, so it never enters the code.
+      - key: DATABASE_URL
+        sync: false
+      # Files on Render's free plan are deleted on every restart.
+      - key: PHOTO_STORAGE
+        value: database
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: TRUSTED_PROXIES
+        value: '1'

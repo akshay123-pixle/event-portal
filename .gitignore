@@ -6,6 +6,7 @@ playwright-report/
 uploads/
 apps/api/src/generated/
 .env
+.env.online
 *.log
 .DS_Store
 

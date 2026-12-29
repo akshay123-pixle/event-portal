@@ -12,7 +12,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "db:seed": "npm run db:generate && prisma db seed"
+    "db:seed": "npm run db:generate && prisma db seed",
+    "online:setup": "npm run db:generate && node --env-file=../../.env.online --import tsx prisma/online.ts",
+    "online:reset": "npm run db:generate && node --env-file=../../.env.online --import tsx prisma/online.ts --reset"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

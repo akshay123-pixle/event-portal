@@ -1,10 +1,9 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Storage } from './storage.js';
+import express from 'express';
+import { type Storage, UPLOADS_PATH } from './storage.js';
 
-export const UPLOADS_PATH = '/uploads';
-
-/** Keeps files in a folder that the API serves at /uploads. */
+/** Keeps files in a folder on this computer. */
 export function createLocalStorage(folder: string): Storage {
   return {
     async save(key, content) {
@@ -16,5 +15,7 @@ export function createLocalStorage(folder: string): Storage {
     async remove(key) {
       await rm(path.join(folder, key), { force: true });
     },
+    // File names are random and never reused, so browsers can keep photos for good.
+    serve: express.static(folder, { index: false, immutable: true, maxAge: '1y' }),
   };
 }

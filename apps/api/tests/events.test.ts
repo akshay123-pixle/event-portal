@@ -6,6 +6,7 @@ import { DateTime } from 'luxon';
 import request from 'supertest';
 import sharp from 'sharp';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { createDatabaseStorage } from '../src/storage/database-storage.js';
 import { createLocalStorage } from '../src/storage/local-storage.js';
 import {
   addEvent,
@@ -168,15 +169,35 @@ describe('adding an event', () => {
     const local = createLocalStorage(uploadDir);
     let saves = 0;
     const { app: failing } = createTestServer(prisma, {
-      save: (key, content) =>
-        ++saves === 2 ? Promise.reject(new Error('disk full')) : local.save(key, content),
-      remove: (key) => local.remove(key),
+      storage: {
+        ...local,
+        save: (key, content) =>
+          ++saves === 2 ? Promise.reject(new Error('disk full')) : local.save(key, content),
+      },
     });
     const browser = await loginAs(failing, 'priya');
     await addEvent(browser, form(), [photo, photo]).expect(500);
     expect(saves).toBe(2);
     expect(savedFiles()).toEqual([]);
     expect(await prisma.event.count()).toBe(0);
+  });
+
+  it('can keep photos in the database instead of a folder', async () => {
+    const { app: online } = createTestServer(prisma, { storage: createDatabaseStorage(prisma) });
+    const browser = await loginAs(online, 'boss');
+    const event = dataOf<EventBody>(await addEvent(browser, form(), [photo, photo]).expect(201));
+    const url = event.media[0]?.url ?? '';
+    expect(savedFiles()).toEqual([]);
+    expect(await prisma.storedFile.count()).toBe(2);
+
+    const res = await request(online).get(url).expect(200).expect('Content-Type', 'image/webp');
+    expect(res.headers['cache-control']).toContain('immutable');
+    expect((await sharp(res.body as Buffer).metadata()).format).toBe('webp');
+    await request(online).get('/uploads/nope.webp').expect(404);
+
+    await browser.delete(`/api/v1/admin/events/${event.id}?mode=permanent`).expect(204);
+    expect(await prisma.storedFile.count()).toBe(0);
+    await request(online).get(url).expect(404);
   });
 });
 

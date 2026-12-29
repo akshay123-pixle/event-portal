@@ -4,7 +4,7 @@ import { hash } from '@node-rs/argon2';
 import { loadEnv } from '../src/config/env.js';
 import { createPrismaClient } from '../src/lib/prisma.js';
 import { processImage } from '../src/storage/image.js';
-import { createLocalStorage } from '../src/storage/local-storage.js';
+import { createStorage } from '../src/storage/create-storage.js';
 import { type EventSeed, eventSeeds } from './seed-events.js';
 
 const users = [
@@ -37,7 +37,7 @@ const { SEED_PASSWORD } = process.env;
 if (!SEED_PASSWORD) throw new Error('SEED_PASSWORD must be set. Copy .env.example to .env.');
 
 const prisma = createPrismaClient(env.DATABASE_URL);
-const storage = createLocalStorage(env.UPLOAD_DIR);
+const storage = createStorage(env, prisma);
 
 async function seedUsers(password: string): Promise<Map<string, string>> {
   const passwordHash = await hash(password);

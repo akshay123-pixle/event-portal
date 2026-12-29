@@ -15,6 +15,10 @@ const envSchema = z.object({
   ALLOWED_ORIGINS: originList.default(['http://localhost:5173']),
   /** Keep true on HTTPS. Safari ignores secure cookies on plain http://localhost. */
   COOKIE_SECURE: z.stringbool().default(true),
+  /** How many proxies stand between visitors and this server. Needed to see their real address. */
+  TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
+  /** Use "database" where local files do not survive a restart. */
+  PHOTO_STORAGE: z.enum(['folder', 'database']).default('folder'),
   /** Folder for event photos. Defaults to apps/api/uploads. */
   UPLOAD_DIR: z
     .string()

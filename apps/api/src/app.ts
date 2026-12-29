@@ -20,22 +20,24 @@ import type { EventService } from './modules/events/event.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import type { UserRepository } from './modules/users/user.repository.js';
 import { userRoutes } from './modules/users/user.routes.js';
-import { UPLOADS_PATH } from './storage/local-storage.js';
+import { type Storage, UPLOADS_PATH } from './storage/storage.js';
 
 export interface AppDependencies {
   prisma: PrismaClient;
   logger: Logger;
-  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR' | 'WEB_DIR'>;
+  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'TRUSTED_PROXIES' | 'WEB_DIR'>;
   authService: AuthService;
   categoryService: CategoryService;
   eventService: EventService;
   userRepository: UserRepository;
+  storage: Storage;
 }
 
 /** Builds the app without starting it, so tests can use it directly. */
 export function createApp(deps: AppDependencies): Express {
   const { config } = deps;
   const app = express();
+  app.set('trust proxy', config.TRUSTED_PROXIES);
   const events = createEventController(deps.eventService);
   const categories = createCategoryController(deps.categoryService);
   const loggedIn = requireAuth(deps.authService);
@@ -44,11 +46,7 @@ export function createApp(deps: AppDependencies): Express {
   const autoLogging = { ignore: (req: { url?: string }) => req.url === '/api/v1/health' };
   app.use(pinoHttp({ logger: deps.logger, autoLogging }));
   app.use(securityHeaders(config.COOKIE_SECURE));
-  // File names are random and never reused, so browsers can keep photos for good.
-  app.use(
-    UPLOADS_PATH,
-    express.static(config.UPLOAD_DIR, { index: false, immutable: true, maxAge: '1y' }),
-  );
+  app.use(UPLOADS_PATH, deps.storage.serve);
 
   app.use(checkOrigin(config.ALLOWED_ORIGINS));
   app.use(express.json({ limit: '100kb' }));

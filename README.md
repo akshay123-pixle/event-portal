@@ -154,6 +154,16 @@ A request passes through **route → middleware → controller → service → r
 - An event has 1 to 10 photos (JPEG, PNG or WebP, up to 5 MB each).
 - Anyone who has a photo's address can open it. The addresses are random and cannot be guessed.
 
+## Put it online for free
+
+The site runs as one Docker service on [Render](https://render.com), with its data and photos in a [Neon](https://neon.com) PostgreSQL database. [render.yaml](render.yaml) holds the settings.
+
+1. **Neon:** create a project in Singapore and copy its direct connection string (turn off connection pooling).
+2. **This computer:** copy `.env.online.example` to `.env.online`, paste the connection string, then run `npm install` and `npm run online:setup`. This creates the tables and demo data.
+3. **Render:** choose **New > Blueprint**, pick this repository, and paste the same connection string when asked for `DATABASE_URL`.
+
+`npm run online:reset` deletes everything online and brings back the original demo data. On the free plan the site sleeps after 15 minutes without visitors, and the next visit takes about a minute.
+
 ## Development
 
 ```sh
@@ -176,7 +186,8 @@ Before the first browser test, run `npx playwright install chromium webkit`.
 ## Known limits
 
 - `npm audit` reports high severity issues in packages used by the Prisma command line tool. It only runs migrations and never handles web requests. The fix it suggests needs a different major version of Prisma.
-- Photos and login limits live on one server. Running several would need shared storage, behind the interface in `apps/api/src/storage/storage.ts`, and a shared store such as Redis.
+- Photos are kept in a folder, or in the database when `PHOTO_STORAGE=database`. A large site would use a service such as S3, behind the interface in `apps/api/src/storage/storage.ts`.
+- Login limits and live messages are kept in one server's memory. Running several servers would need a shared store such as Redis.
 - On Windows, Node.js 24.15 sometimes crashed while running the API tests. Other versions did not. If it happens, run them again or update Node.js.
 - On Windows, npm scripts fail if the path to this folder contains `&`.
 

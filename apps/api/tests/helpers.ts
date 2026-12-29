@@ -15,15 +15,21 @@ export function createTestPrisma(): PrismaClient {
 export const uploadDir = mkdtempSync(path.join(tmpdir(), 'event-portal-test-'));
 export const webDir = mkdtempSync(path.join(tmpdir(), 'event-portal-web-'));
 
-export function createTestServer(prisma: PrismaClient, storage?: Storage) {
+export function createTestServer(
+  prisma: PrismaClient,
+  { storage, ...config }: { storage?: Storage; TRUSTED_PROXIES?: number } = {},
+) {
   return createHttpServer({
     prisma,
     logger: createLogger({ LOG_LEVEL: 'silent', NODE_ENV: 'test' }),
     config: {
       ALLOWED_ORIGINS: ['http://localhost:5173'],
       COOKIE_SECURE: false,
+      PHOTO_STORAGE: 'folder',
+      TRUSTED_PROXIES: 0,
       UPLOAD_DIR: uploadDir,
       WEB_DIR: webDir,
+      ...config,
     },
     ...(storage && { storage }),
   });
@@ -44,5 +50,5 @@ export async function createTestUser(
 }
 
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
-  await prisma.$executeRaw`TRUNCATE users, sessions, categories, events, event_media CASCADE`;
+  await prisma.$executeRaw`TRUNCATE users, sessions, categories, events, event_media, stored_files CASCADE`;
 }

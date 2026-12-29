@@ -14,14 +14,22 @@ import { createEventRepository } from './modules/events/event.repository.js';
 import { createEventService } from './modules/events/event.service.js';
 import { createUserRepository } from './modules/users/user.repository.js';
 import { createSessionNotifier, registerSessionSockets } from './realtime/session-events.js';
-import { createLocalStorage } from './storage/local-storage.js';
+import { createStorage } from './storage/create-storage.js';
 import type { Storage } from './storage/storage.js';
 
 export interface ServerDependencies {
   prisma: PrismaClient;
   logger: Logger;
-  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR' | 'WEB_DIR'>;
-  /** Defaults to the upload folder on this computer. */
+  config: Pick<
+    Env,
+    | 'ALLOWED_ORIGINS'
+    | 'COOKIE_SECURE'
+    | 'PHOTO_STORAGE'
+    | 'TRUSTED_PROXIES'
+    | 'UPLOAD_DIR'
+    | 'WEB_DIR'
+  >;
+  /** Defaults to the storage chosen in the settings. */
   storage?: Storage;
 }
 
@@ -30,7 +38,7 @@ export function createHttpServer({
   prisma,
   logger,
   config,
-  storage = createLocalStorage(config.UPLOAD_DIR),
+  storage = createStorage(config, prisma),
 }: ServerDependencies): {
   app: Express;
   server: HttpServer;
@@ -59,6 +67,7 @@ export function createHttpServer({
     categoryService,
     eventService,
     userRepository: createUserRepository(prisma),
+    storage,
   });
   const server = createServer(app);
   io.attach(server);

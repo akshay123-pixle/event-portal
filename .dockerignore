@@ -4,6 +4,8 @@
 **/uploads
 **/test-results
 **/.env
+**/.env.online
+render.yaml
 .git
 .claude
 .mcp.json

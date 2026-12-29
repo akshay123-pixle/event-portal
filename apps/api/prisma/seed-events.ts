@@ -91,7 +91,7 @@ export const eventSeeds: EventSeed[] = [
       'Bring a real shipment and leave with the right documents. Customs specialists answer questions one to one.',
     category: 'Trade',
     createdBy: 'admin',
-    minutesFromNow: DAY + 2 * HOUR,
+    minutesFromNow: 9 * DAY + 2 * HOUR,
     photos: ['meeting-room'],
   },
   {
@@ -99,7 +99,7 @@ export const eventSeeds: EventSeed[] = [
     description: 'Heat, hammer and make your first hook. Small group, so everyone gets an anvil.',
     category: 'Crafts',
     createdBy: 'james',
-    minutesFromNow: 2 * DAY + 5 * HOUR,
+    minutesFromNow: 30 * DAY + 5 * HOUR,
     photos: ['anvil'],
   },
   {

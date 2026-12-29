@@ -108,3 +108,12 @@ model EventMedia {
   @@unique([eventId, position])
   @@map("event_media")
 }
+
+/// Photo files, used only when PHOTO_STORAGE is "database".
+model StoredFile {
+  key       String   @id @db.VarChar(255)
+  content   Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("stored_files")
+}
