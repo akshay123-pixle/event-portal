@@ -50,7 +50,7 @@ function EventRow({
             width={96}
             height={64}
             loading="lazy"
-            className="h-16 w-20 bg-line object-cover lg:w-24"
+            className="h-16 w-20 rounded-md bg-line object-cover lg:w-24"
           />
         )}
       </td>
@@ -85,7 +85,7 @@ function EventRow({
               until={event.publishAt.utc}
               clockOffset={clockOffset}
               onEnd={refresh}
-              className="text-xs text-ink"
+              className="text-base text-ink"
             />
           </span>
         )}
@@ -102,7 +102,7 @@ function EventRow({
               title="Restore"
               disabled={restore.isPending}
               onClick={() => restore.mutate(event.id)}
-              className="press grid size-11 place-items-center rounded-sign text-muted hover:bg-line hover:text-ink"
+              className="press grid size-11 place-items-center rounded-full text-muted hover:bg-line hover:text-ink"
             >
               <RotateCcw size={18} aria-hidden />
             </button>
@@ -112,7 +112,7 @@ function EventRow({
             aria-label={`Delete ${event.title}`}
             title="Delete"
             onClick={onDelete}
-            className="press grid size-11 place-items-center rounded-sign text-muted hover:bg-line hover:text-danger"
+            className="press grid size-11 place-items-center rounded-full text-muted hover:bg-line hover:text-danger"
           >
             <Trash2 size={18} aria-hidden />
           </button>
@@ -140,7 +140,7 @@ export function AdminEventsPage() {
       <PageTitle>Admin events</PageTitle>
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="sign text-4xl">Events</h1>
+          <h1 className="display text-6xl md:text-8xl">Events</h1>
           <p className="mt-2 text-muted" aria-live="polite">
             {data ? `${data.meta.total} ${data.meta.total === 1 ? 'event' : 'events'}` : 'Loading…'}
           </p>
@@ -152,7 +152,7 @@ export function AdminEventsPage() {
               type="button"
               aria-pressed={value === status}
               onClick={() => show(value)}
-              className="press min-h-11 rounded-sign px-2.5 font-semibold text-muted hover:text-ink sm:px-4 aria-pressed:bg-signal aria-pressed:text-on-signal"
+              className="press min-h-11 rounded-full px-3 font-semibold text-muted hover:text-ink sm:px-4 aria-pressed:bg-ink aria-pressed:text-bg"
             >
               {label}
             </button>
@@ -175,7 +175,7 @@ export function AdminEventsPage() {
       )}
       {data && data.data.length > 0 && (
         <table
-          className={`mt-8 block w-full border-t-2 border-ink transition-opacity lg:table ${isPlaceholderData ? 'opacity-60' : ''}`}
+          className={`mt-8 block w-full border-t border-ink transition-opacity lg:table ${isPlaceholderData ? 'opacity-60' : ''}`}
         >
           <thead className="hidden text-left text-sm text-muted lg:table-header-group">
             <tr className="border-b border-line">

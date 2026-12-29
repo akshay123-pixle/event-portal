@@ -2,14 +2,18 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/button';
+import { Countdown } from '../../components/countdown';
+import { EventTime } from '../../components/event-time';
 import { Message } from '../../components/message';
 import { PageTitle } from '../../components/page-title';
-import { TimePlate } from '../../components/time-plate';
 import { ApiError } from '../../lib/api';
+import { useTone } from '../../lib/tone';
+import type { PortalEvent } from '../../lib/types';
 import { useUser } from '../auth/use-auth';
 import { DeleteOwnDialog } from './delete-own-dialog';
-import { Gallery, Thumbnails } from './gallery';
-import { CategoryPath } from './picture';
+import { GalleryControls, StagePhoto } from './gallery';
+import { CategoryPath, titleSize, useJustLive } from './picture';
+import { Stage } from './stage';
 import { useEvent, useRefreshEvents } from './use-events';
 
 export function EventPage() {
@@ -20,11 +24,6 @@ export function EventPage() {
 
 function EventDetails({ id }: { id: string }) {
   const { data, error, refetch } = useEvent(id);
-  const refresh = useRefreshEvents();
-  const user = useUser();
-  const navigate = useNavigate();
-  const [selected, setSelected] = useState(0);
-  const [deleting, setDeleting] = useState(false);
 
   if (error instanceof ApiError && error.status === 404) {
     return (
@@ -44,10 +43,7 @@ function EventDetails({ id }: { id: string }) {
   if (!data) {
     if (!error) {
       return (
-        <div role="status" aria-label="Loading event" className="motion-safe:animate-pulse">
-          <div className="h-[min(75vw,72dvh)] min-h-72 bg-line" />
-          <div className="mx-5 mt-8 h-14 w-2/3 bg-line md:mx-10" />
-        </div>
+        <div role="status" aria-label="Loading event" data-stage className="h-svh bg-[#17191c]" />
       );
     }
     return (
@@ -61,38 +57,89 @@ function EventDetails({ id }: { id: string }) {
     );
   }
 
-  const { event, clockOffset } = data;
-  const photos = { photos: event.media, selected, onSelect: setSelected };
+  return <EventView {...data} />;
+}
+
+function EventView({ event, clockOffset }: { event: PortalEvent; clockOffset: number }) {
+  const refresh = useRefreshEvents();
+  const user = useUser();
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+  // One event keeps the colour of its cover, whichever photo is on the stage.
+  const tone = useTone(event.media[0]?.url);
+  const justLive = useJustLive(event, clockOffset);
+
+  const live = event.status === 'published';
+  const { media, title } = event;
   return (
-    <article className="pb-24">
-      <PageTitle>{event.title}</PageTitle>
-      <Gallery {...photos} title={event.title} />
-      <div className="mx-auto grid max-w-[1600px] gap-x-10 gap-y-6 md:px-10 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="relative z-10 -mt-12 flex w-fit max-w-full flex-col gap-6 self-start md:-mt-20">
-          <TimePlate event={event} clockOffset={clockOffset} onEnd={refresh} />
-          <div className="px-5 md:px-0">
-            <Thumbnails {...photos} />
+    <article className="event-page tone bg-tone text-white" style={tone.style}>
+      <PageTitle>{title}</PageTitle>
+      <Stage
+        photo={
+          <StagePhoto
+            photo={media[selected]}
+            alt={media.length > 1 ? `${title}, photo ${selected + 1} of ${media.length}` : title}
+            look={!live ? 'mono' : justLive ? 'going-live' : 'colour'}
+            onLoad={tone.onLoad}
+          />
+        }
+      >
+        <div className="flex flex-col gap-8 px-5 pt-32 pb-24 md:px-10 md:pb-10">
+          <h1 className={`display max-w-[16ch] wrap-anywhere ${titleSize(title, 'stage')}`}>
+            {title}
+          </h1>
+          {!live && (
+            <div className="flex flex-col gap-4">
+              <p className="text-xl text-tone-light">Goes live in</p>
+              <Countdown
+                until={event.publishAt.utc}
+                clockOffset={clockOffset}
+                onEnd={refresh}
+                className="text-[min(18vw,16svh)] md:text-[min(12vw,22svh)]"
+              />
+            </div>
+          )}
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+              {justLive && (
+                <p
+                  role="status"
+                  className="display rounded-box bg-signal px-4 py-3 text-4xl text-on-signal"
+                >
+                  Live now
+                </p>
+              )}
+              <EventTime time={event.publishAt} size={live ? 'lead' : 'card'} />
+            </div>
+            <GalleryControls photos={media} selected={selected} onSelect={setSelected} />
           </div>
         </div>
-        <div className="min-w-0 px-5 md:px-0 lg:pt-8">
-          <h1 className="sign text-[clamp(2.25rem,5vw,4.5rem)] wrap-anywhere">{event.title}</h1>
-          <div className="mt-4">
-            <CategoryPath path={event.category.path} />
-          </div>
-          <p className="mt-8 max-w-[65ch] text-lg leading-relaxed wrap-anywhere whitespace-pre-line">
-            {event.description}
-          </p>
-          <div className="mt-10 flex max-w-[65ch] flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-            <p className="text-muted">
-              Added by <span className="font-semibold text-ink">{event.createdBy.name}</span>
-            </p>
-            {event.createdBy.id === user.id && (
-              <Button onClick={() => setDeleting(true)}>
-                <Trash2 size={18} aria-hidden />
-                Delete
-              </Button>
-            )}
-          </div>
+      </Stage>
+
+      <div className="grid gap-x-16 gap-y-12 bg-linear-to-b from-tone-deep to-tone to-60% px-5 pt-14 pb-32 md:px-10 md:pt-24 md:pb-28 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <p className="max-w-[46ch] text-2xl leading-snug font-medium text-pretty wrap-anywhere whitespace-pre-line md:text-4xl">
+          {event.description}
+        </p>
+        <div className="flex flex-col items-start gap-8 text-lg">
+          <dl className="flex flex-col gap-6">
+            <div>
+              <dt className="text-base text-tone-light">Category</dt>
+              <dd className="mt-1 font-semibold">
+                <CategoryPath path={event.category.path} className="text-xl!" />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-base text-tone-light">Added by</dt>
+              <dd className="mt-1 text-xl font-semibold wrap-anywhere">{event.createdBy.name}</dd>
+            </div>
+          </dl>
+          {event.createdBy.id === user.id && (
+            <Button look="onPhoto" onClick={() => setDeleting(true)}>
+              <Trash2 size={18} aria-hidden />
+              Delete
+            </Button>
+          )}
         </div>
       </div>
       {deleting && (

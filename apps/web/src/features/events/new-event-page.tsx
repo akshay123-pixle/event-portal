@@ -15,10 +15,11 @@ import {
   zoneCity,
   zoneOffset,
 } from '../../lib/time';
+import { useTone } from '../../lib/tone';
 import { useUser } from '../auth/use-auth';
 import { flattenCategories, useCategories } from '../categories/use-categories';
 import { type ChosenPhoto, PhotoPicker } from './photo-picker';
-import { CategoryPath } from './picture';
+import { CategoryPath, Picture, titleSize } from './picture';
 import { useCreateEvent } from './use-events';
 
 const FIELD_ORDER = ['photos', 'title', 'description', 'categoryId', 'publishAt'] as const;
@@ -79,7 +80,7 @@ function MomentCheck({ utc, timezone }: { utc: string; timezone: string }) {
         <div key={name}>
           <dt className="text-sm text-muted">{name}</dt>
           <dd className="mt-1.5 flex items-baseline gap-3">
-            <span className="clock text-3xl">{clockTime(utc, zone)}</span>
+            <span className="clock text-4xl">{clockTime(utc, zone)}</span>
             <span className="text-sm font-semibold">{dayAndMonth(utc, zone)}</span>
           </dd>
         </div>
@@ -101,27 +102,46 @@ function Preview({
   timezone: string;
   path: string[] | undefined;
 }) {
+  const tone = useTone(cover?.url);
+  const title = draft.title.trim();
   return (
-    <aside aria-label="Preview" className="lg:sticky lg:top-8 lg:self-start">
-      <p className="border-b-2 border-ink pb-3 font-semibold">Preview</p>
-      <div className="mt-5 aspect-[3/2] bg-line">
-        {cover && <img src={cover.url} alt="" className="size-full object-cover" />}
-      </div>
-      <div className="mt-5 flex flex-col gap-3">
+    <aside
+      aria-label="Preview"
+      className="tone relative isolate flex min-h-[34rem] flex-col justify-end overflow-hidden rounded-box bg-tone-deep text-white lg:sticky lg:top-4 lg:h-[calc(100svh-2rem)] lg:self-start"
+      style={tone.style}
+    >
+      {cover && (
+        <Picture
+          key={`${cover.id} ${draft.publishNow}`}
+          photo={{ url: cover.url, width: 3, height: 2 }}
+          look={draft.publishNow ? 'going-live' : 'mono'}
+          eager
+          onLoad={tone.onLoad}
+          className="absolute! inset-0 -z-20"
+        />
+      )}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-linear-to-t from-tone-deep from-10% via-tone-deep/70 via-50% to-tone-deep/20"
+      />
+      <div className="flex flex-col gap-5 p-5 md:p-8">
+        <p className={`display wrap-anywhere text-balance ${titleSize(title, 'poster')}`}>
+          {title || 'Your title'}
+        </p>
+        {draft.description.trim() && (
+          <p className="line-clamp-3 wrap-anywhere text-tone-light">{draft.description}</p>
+        )}
         {utc ? (
           <EventTime time={{ utc, timezone, local: '', display: '' }} size="card" />
         ) : (
-          <p className="clock text-4xl text-muted">--:--</p>
-        )}
-        <p
-          className={`sign text-3xl text-balance wrap-anywhere ${draft.title.trim() ? '' : 'text-muted'}`}
-        >
-          {draft.title.trim() || 'Your title'}
-        </p>
-        {draft.description.trim() && (
-          <p className="line-clamp-3 wrap-anywhere text-muted">{draft.description}</p>
+          <p className="clock text-5xl">--:--</p>
         )}
         <CategoryPath path={path ?? ['Category']} />
+        <p className="text-sm text-tone-light">
+          {draft.publishNow
+            ? 'Live as soon as you publish.'
+            : 'Waits in black and white. Turns to colour when it goes live.'}
+        </p>
       </div>
     </aside>
   );
@@ -137,13 +157,13 @@ function Choice({
   children: ReactNode;
 }) {
   return (
-    <label className="flex min-h-12 flex-1 items-center gap-3 rounded-sign border border-control bg-surface px-4 font-semibold whitespace-nowrap has-checked:border-ink has-checked:ring-1 has-checked:ring-ink">
+    <label className="flex min-h-12 flex-1 items-center gap-3 rounded-box border border-control bg-surface px-4 font-semibold whitespace-nowrap has-checked:border-ink has-checked:bg-ink has-checked:text-bg">
       <input
         type="radio"
         name="when"
         checked={checked}
         onChange={onChoose}
-        className="size-4 accent-ink"
+        className="size-4 accent-signal"
       />
       {children}
     </label>
@@ -207,11 +227,16 @@ export function NewEventPage() {
     create.error instanceof ApiError && Object.keys(create.error.fields).length > 0;
 
   return (
-    <div className="mx-auto max-w-[1600px] px-5 py-8 pb-24 md:px-10 md:py-12">
+    <div className="px-3 md:px-4">
       <PageTitle>Add event</PageTitle>
-      <h1 className="sign text-4xl md:text-5xl">Add event</h1>
-      <div className="mt-8 grid gap-x-20 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
-        <form ref={form} onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-8">
+      <div className="grid gap-x-4 gap-y-14 lg:grid-cols-2">
+        <form
+          ref={form}
+          onSubmit={submit}
+          noValidate
+          className="flex min-w-0 flex-col gap-8 px-2 py-8 md:px-6 md:py-10 xl:pr-20"
+        >
+          <h1 className="display text-7xl md:text-9xl">Add event</h1>
           <PhotoPicker
             photos={photos}
             onChange={(next) => {
@@ -330,7 +355,7 @@ export function NewEventPage() {
               {create.error.message}
             </p>
           )}
-          <Button type="submit" look="signal" busy={create.isPending} className="h-14 text-lg">
+          <Button type="submit" look="primary" busy={create.isPending} className="h-14 text-lg">
             {create.isPending
               ? 'Uploading photos…'
               : draft.publishNow

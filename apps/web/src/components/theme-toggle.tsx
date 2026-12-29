@@ -8,7 +8,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     <button
       type="button"
       aria-label={`Switch to ${next} theme`}
-      className={`press grid size-11 place-items-center rounded-sign ${className}`}
+      className={`press grid size-11 place-items-center rounded-box ${className}`}
       onClick={() => {
         document.documentElement.dataset.theme = next;
         localStorage.setItem('theme', next);

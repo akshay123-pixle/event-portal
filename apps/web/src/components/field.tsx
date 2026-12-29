@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const inputClass =
-  'w-full rounded-sign border border-control bg-surface px-4 text-lg outline-offset-0 hover:border-ink aria-invalid:border-danger';
+  'w-full rounded-box border border-control bg-surface px-4 text-lg outline-offset-0 hover:border-ink aria-invalid:border-danger';
 
 /** Links an input to its hint and error, so screen readers announce them. */
 export const describeField = (id: string, error: string | undefined, hint?: boolean) => ({

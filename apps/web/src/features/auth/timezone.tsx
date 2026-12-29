@@ -69,7 +69,7 @@ function TimezoneDialog({ onClose }: { onClose: () => void }) {
               aria-current={zone === user.timezone}
               disabled={change.isPending}
               onClick={() => change.mutate(zone, { onSuccess: () => dialog.current?.close() })}
-              className="flex min-h-12 w-full items-center justify-between gap-4 px-3 py-2 text-left hover:bg-line focus-visible:-outline-offset-4 aria-[current=true]:bg-signal aria-[current=true]:text-on-signal"
+              className="flex min-h-12 w-full items-center justify-between gap-4 px-3 py-2 text-left hover:bg-line focus-visible:-outline-offset-4 aria-[current=true]:bg-ink aria-[current=true]:text-bg"
             >
               <span className="min-w-0">
                 <span className="font-semibold">{zoneCity(zone)}</span>{' '}
@@ -102,11 +102,11 @@ export function LocalClock() {
         type="button"
         title="Change time zone"
         onClick={() => setOpen(true)}
-        className="flex min-h-11 items-center gap-2 rounded-sign whitespace-nowrap hover:underline"
+        className="flex min-h-11 items-center gap-2 rounded-box whitespace-nowrap hover:underline"
       >
         <span className="sr-only">Change time zone. Now </span>
-        <span className="clock text-lg">{clockTime(useNow(), timezone)}</span>
-        <span className="text-sm opacity-75 max-sm:sr-only">{zoneCity(timezone)}</span>
+        <span className="clock text-2xl">{clockTime(useNow(), timezone)}</span>
+        <span className="text-sm max-sm:sr-only">{zoneCity(timezone)}</span>
       </button>
       {open && <TimezoneDialog onClose={() => setOpen(false)} />}
     </>
@@ -123,8 +123,11 @@ export function TimezoneOffer() {
   if (kept === choice || sameClock(here, user.timezone)) return null;
 
   return (
-    <aside aria-label="Time zone" className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-3 md:px-10">
+    <aside
+      aria-label="Time zone"
+      className="fixed inset-x-3 bottom-21 z-40 rounded-box border border-line bg-bg p-4 text-ink shadow-xl md:right-auto md:bottom-4 md:left-4 md:max-w-md md:p-5"
+    >
+      <div className="flex flex-col gap-4">
         <p>
           This device is on <strong>{zoneCity(here)}</strong> time. Events are shown in{' '}
           <strong>{zoneCity(user.timezone)}</strong> time.
@@ -135,7 +138,7 @@ export function TimezoneOffer() {
           )}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button look="signal" busy={change.isPending} onClick={() => change.mutate(here)}>
+          <Button look="primary" busy={change.isPending} onClick={() => change.mutate(here)}>
             Switch to {zoneCity(here)}
           </Button>
           <Button

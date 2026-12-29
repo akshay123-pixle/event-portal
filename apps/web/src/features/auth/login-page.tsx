@@ -26,25 +26,27 @@ function TimeBoard({ stoppedAt }: { stoppedAt: string | null }) {
   const now = stoppedAt ? new Date(stoppedAt).getTime() : running;
   const here = browserTimezone();
   const [hours, minutes] = clockTime(now, here).split(':');
-  const seconds = String(new Date(now).getSeconds()).padStart(2, '0');
   const zones = otherZones
     .filter((zone) => zoneOffset(now, zone) !== zoneOffset(now, here))
     .slice(0, 3);
 
+  const photo = `bg-[url(/harbour.webp)] bg-cover bg-center ${stoppedAt ? 'mono' : ''}`;
+
   return (
     <section
       aria-label={stoppedAt ? 'When you were logged out' : 'Current time'}
-      className="flex flex-col justify-between gap-6 bg-signal p-6 text-on-signal md:p-10 lg:min-h-dvh lg:p-12"
+      className="relative isolate flex flex-col justify-between gap-6 overflow-hidden bg-[#07161b] p-6 text-white md:p-10 lg:min-h-dvh"
     >
-      <p className="sign text-xl">Event Portal</p>
+      <div aria-hidden className={`absolute inset-0 -z-10 opacity-15 ${photo}`} />
+      <p className="display text-3xl">Event Portal</p>
 
-      <div className="clock flex text-[25.5vw] md:text-[22vw] lg:flex-col lg:text-[min(23vw,40dvh)]">
+      {/* The numerals are windows onto the photo. */}
+      <div
+        className={`clock flex bg-clip-text text-[46vw] leading-[0.76]! text-transparent lg:flex-col lg:text-[min(37vw,46dvh)] lg:[font-stretch:125%] ${photo}`}
+      >
         <span>{hours}</span>
         <span className="lg:hidden">:</span>
-        <span className="flex items-baseline gap-[0.08em]">
-          {minutes}
-          <span className="clock hidden text-[0.22em] lg:block">{seconds}</span>
-        </span>
+        <span>{minutes}</span>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
@@ -63,7 +65,7 @@ function TimeBoard({ stoppedAt }: { stoppedAt: string | null }) {
           {zones.map((zone) => (
             <div key={zone}>
               <dt className="text-sm">{zoneCity(zone)}</dt>
-              <dd className="clock mt-1.5 text-2xl">{clockTime(now, zone)}</dd>
+              <dd className="clock mt-1.5 text-4xl">{clockTime(now, zone)}</dd>
             </div>
           ))}
         </dl>
@@ -76,7 +78,7 @@ function TimeBoard({ stoppedAt }: { stoppedAt: string | null }) {
 function ReplacedNotice({ onContinue }: { onContinue: () => void }) {
   return (
     <div role="alert" className="flex max-w-xl flex-col items-start gap-6">
-      <h1 className="sign text-3xl md:text-[2.75rem]">
+      <h1 className="display text-4xl md:text-6xl">
         You have been logged out because your account was logged in from another browser
       </h1>
       <p className="text-lg text-muted">
@@ -84,7 +86,7 @@ function ReplacedNotice({ onContinue }: { onContinue: () => void }) {
         here will log the other browser out.
       </p>
       <p className="text-lg text-muted">If it was not you, tell your administrator.</p>
-      <Button look="signal" onClick={onContinue} className="h-13 px-8 text-lg">
+      <Button look="primary" onClick={onContinue} className="h-13 px-8 text-lg">
         Log in here instead
       </Button>
     </div>
@@ -99,7 +101,7 @@ export function LoginPage() {
 
   const replacedAt = dismissed ? null : (auth.data?.replacedAt ?? null);
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <PageTitle>{replacedAt ? 'Logged out' : 'Log in'}</PageTitle>
       <TimeBoard stoppedAt={replacedAt} />
       <main className="flex items-start px-6 py-10 md:px-10 lg:items-center lg:px-[clamp(3rem,7vw,8rem)]">
@@ -133,7 +135,7 @@ function LoginForm({ focusFirst }: { focusFirst: boolean }) {
   return (
     <form onSubmit={submit} noValidate className="flex w-full max-w-md flex-col gap-6">
       <div>
-        <h1 className="sign text-4xl md:text-5xl">Log in</h1>
+        <h1 className="display text-7xl md:text-9xl">Log in</h1>
         <p className="mt-3 text-lg text-balance text-muted">
           Add an event, choose its moment, and it goes live on time.
         </p>
@@ -171,14 +173,14 @@ function LoginForm({ focusFirst }: { focusFirst: boolean }) {
             type="button"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute inset-y-1 right-1 grid w-11 place-items-center rounded-sign text-muted hover:text-ink"
+            className="absolute inset-y-1 right-1 grid w-11 place-items-center rounded-box text-muted hover:text-ink"
           >
             {showPassword ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
           </button>
         </div>
       </Field>
 
-      <Button type="submit" look="signal" busy={login.isPending} className="h-13 text-lg">
+      <Button type="submit" look="primary" busy={login.isPending} className="h-13 text-lg">
         {login.isPending ? 'Logging in…' : 'Log in'}
       </Button>
     </form>

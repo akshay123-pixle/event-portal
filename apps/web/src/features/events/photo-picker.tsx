@@ -43,7 +43,7 @@ function choose(current: ChosenPhoto[], files: File[]) {
 }
 
 const tool =
-  'press grid size-10 place-items-center rounded-sign bg-board text-on-board hover:bg-signal hover:text-on-signal disabled:invisible';
+  'press grid size-10 place-items-center rounded-full bg-black/75 text-white hover:bg-white hover:text-black disabled:invisible';
 
 export function PhotoPicker({ photos, onChange, error }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null);
@@ -81,7 +81,7 @@ export function PhotoPicker({ photos, onChange, error }: PhotoPickerProps) {
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={onDrop}
-        className={`relative grid min-h-44 place-items-center rounded-sign border-2 border-dashed p-6 text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${dropping ? 'border-ink bg-signal text-on-signal' : error ? 'border-danger bg-surface' : 'border-control bg-surface hover:border-ink'}`}
+        className={`relative grid min-h-44 place-items-center rounded-box border-2 border-dashed p-6 text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-signal ${dropping ? 'border-ink bg-signal text-on-signal' : error ? 'border-danger bg-surface' : 'border-control bg-surface hover:border-ink'}`}
       >
         <input
           ref={input}
@@ -133,7 +133,7 @@ export function PhotoPicker({ photos, onChange, error }: PhotoPickerProps) {
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => event.preventDefault()}
               onDragEnd={() => setDragged(null)}
-              className={`relative aspect-[3/2] cursor-grab bg-line ${dragged === photo.id ? 'opacity-40' : ''}`}
+              className={`relative aspect-[3/2] cursor-grab overflow-hidden rounded-box bg-line ${dragged === photo.id ? 'opacity-40' : ''}`}
             >
               <img
                 src={photo.url}
@@ -142,7 +142,7 @@ export function PhotoPicker({ photos, onChange, error }: PhotoPickerProps) {
                 className="size-full object-cover"
               />
               {index === 0 && (
-                <span className="absolute top-0 left-0 bg-signal px-2.5 py-1 text-sm font-semibold text-on-signal">
+                <span className="absolute top-1.5 left-1.5 rounded-full bg-signal px-3 py-1 text-sm font-semibold text-on-signal">
                   Cover
                 </span>
               )}

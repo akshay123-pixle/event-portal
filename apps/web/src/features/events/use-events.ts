@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import type { EventPage, PortalEvent } from '../../lib/types';
 
@@ -35,8 +41,23 @@ export const useOwnLiveEvents = (page: number) =>
     placeholderData: keepPreviousData,
   });
 
-export const useEvent = (id: string) =>
-  useQuery({
+/** An event that a list has already loaded, so its page can open at once. */
+function findLoaded(queryClient: QueryClient, id: string) {
+  const lists = queryClient.getQueriesData<Awaited<ReturnType<typeof fetchEvents<PortalEvent>>>>({
+    queryKey: ['events'],
+    predicate: ({ queryKey }) => queryKey[1] !== 'one',
+  });
+  for (const [, list] of lists) {
+    const event = list?.data.find((item) => item.id === id);
+    if (list && event) return { event, clockOffset: list.clockOffset };
+  }
+  return undefined;
+}
+
+export function useEvent(id: string) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    placeholderData: () => findLoaded(queryClient, id),
     queryKey: ['events', 'one', id],
     queryFn: async () => {
       const { data, meta } = await api<{ data: PortalEvent; meta: { serverTime: string } }>(
@@ -45,6 +66,7 @@ export const useEvent = (id: string) =>
       return { event: data, clockOffset: offsetFrom(meta.serverTime) };
     },
   });
+}
 
 /** Reloads every list, for example when a countdown ends. */
 export function useRefreshEvents() {

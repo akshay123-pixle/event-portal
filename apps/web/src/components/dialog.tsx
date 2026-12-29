@@ -18,9 +18,9 @@ export function Dialog({ ref, title, onClose, children }: DialogProps) {
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-sign bg-surface p-6 text-ink md:p-8"
+      className="max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-box bg-bg p-6 text-ink md:p-8"
     >
-      <h2 id={titleId} className="sign text-3xl wrap-anywhere">
+      <h2 id={titleId} className="display text-5xl wrap-anywhere">
         {title}
       </h2>
       {children}

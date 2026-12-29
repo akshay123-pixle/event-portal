@@ -16,3 +16,5 @@ Every photo is in the public domain (CC0 1.0) and comes from Wikimedia Commons.
 | wood-oven.webp          | Cathal Mac an Bheatha | <https://commons.wikimedia.org/wiki/File:Cathal_Mac_an_Bheatha_2017-03-15_(Unsplash).jpg>          |
 | meeting-room.webp       | Breather              | <https://commons.wikimedia.org/wiki/File:Succulents_in_conference_room_(Unsplash).jpg>             |
 | anvil.webp              | Kleseus               | <https://commons.wikimedia.org/wiki/File:Anvil,_northern_German_type_with_upsetting_block.jpg>     |
+
+The login page shows `container-port.webp` again, as `apps/web/public/harbour.webp`.

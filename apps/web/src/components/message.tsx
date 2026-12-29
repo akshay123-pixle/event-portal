@@ -14,9 +14,8 @@ export function Message({
   action?: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-start gap-4 px-5 py-24">
-      <span className="h-2 w-16 bg-signal" aria-hidden />
-      <Heading className="sign text-4xl">{title}</Heading>
+    <div className="mx-auto flex max-w-2xl flex-col items-start gap-5 px-5 py-24 md:py-32">
+      <Heading className="display text-6xl">{title}</Heading>
       {children && <p className="text-lg text-muted">{children}</p>}
       {action}
     </div>

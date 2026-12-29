@@ -33,7 +33,7 @@ export function DeleteDialog({ event, onClose }: { event: AdminEvent; onClose: (
           {choices.map((choice) => (
             <label
               key={choice.mode}
-              className="flex gap-4 rounded-sign border border-line p-4 has-checked:border-ink has-checked:ring-1 has-checked:ring-ink"
+              className="flex gap-4 rounded-box border border-line p-4 has-checked:border-ink has-checked:ring-1 has-checked:ring-ink"
             >
               <input
                 type="radio"
@@ -71,7 +71,7 @@ export function DeleteDialog({ event, onClose }: { event: AdminEvent; onClose: (
       <div className="mt-8 flex flex-wrap justify-end gap-3">
         <Button onClick={() => dialog.current?.close()}>Keep event</Button>
         <Button
-          look={permanent ? 'danger' : 'signal'}
+          look={permanent ? 'danger' : 'primary'}
           busy={remove.isPending}
           disabled={permanent && !understood}
           onClick={() =>

@@ -2,39 +2,47 @@
 @import '@fontsource-variable/archivo/wdth.css';
 
 /*
- * Wayfinding: one signal yellow, ink, cool neutral surfaces, and clock-like numerals.
- * Yellow is only ever a background for ink, because yellow text is hard to read.
+ * Posters: photos and very large condensed type carry the portal, on neutral surfaces.
+ * Each event takes its colours from its own photo (see .tone). An event waits in black and
+ * white and turns to colour when it goes live. Coral marks what is live or selected.
  */
 :root {
-  --bg: #f4f6f6;
-  --surface: #ffffff;
-  --ink: #14181b;
-  --muted: #586169;
-  --line: #d5dbdd;
-  --control: #7b858c;
-  --signal: #ffc61a;
-  --on-signal: #14181b;
-  --board: #14181b;
-  --on-board: #f1f4f4;
-  --board-muted: #a3adb3;
+  --bg: #ffffff;
+  --surface: #f2f3f4;
+  --ink: #101214;
+  --muted: #5b6268;
+  --line: #dcdfe1;
+  --control: #7d868c;
+  --signal: #ff5a3c;
+  --on-signal: #1a0500;
   --live: #0b6b4b;
   --danger: #b3261e;
   --on-danger: #ffffff;
+  --header: 4.5rem;
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --bg: #0e1113;
-  --surface: #171c1f;
-  --ink: #f1f4f4;
-  --muted: #a3adb3;
-  --line: #2c3438;
-  --control: #717c83;
-  --board: #1d2327;
+  --bg: #0b0c0e;
+  --surface: #17191c;
+  --ink: #f4f5f5;
+  --muted: #a2a9ae;
+  --line: #2a2e32;
+  --control: #737c82;
   --live: #64d3a5;
   --danger: #ff9a8f;
   --on-danger: #2a0704;
   color-scheme: dark;
+}
+
+/*
+ * The hue and chroma come from a photo. Lightness is fixed, so white and light text is always
+ * readable whatever the photo looks like.
+ */
+.tone {
+  --tone: oklch(0.38 var(--tone-chroma, 0) var(--tone-hue, 0));
+  --tone-deep: oklch(0.2 calc(var(--tone-chroma, 0) * 0.55) var(--tone-hue, 0));
+  --tone-light: oklch(0.9 calc(var(--tone-chroma, 0) * 0.6) var(--tone-hue, 0));
 }
 
 @theme inline {
@@ -47,13 +55,13 @@
   --color-control: var(--control);
   --color-signal: var(--signal);
   --color-on-signal: var(--on-signal);
-  --color-board: var(--board);
-  --color-on-board: var(--on-board);
-  --color-board-muted: var(--board-muted);
   --color-live: var(--live);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
-  --radius-sign: 4px;
+  --color-tone: var(--tone);
+  --color-tone-deep: var(--tone-deep);
+  --color-tone-light: var(--tone-light);
+  --radius-box: 10px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -75,9 +83,9 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--signal);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--signal);
+    box-shadow: 0 0 0 2px var(--bg);
   }
   ::selection {
     background: var(--signal);
@@ -88,42 +96,117 @@
   }
 }
 
-/* Wide numerals of equal width, so a running clock never shifts. */
-@utility clock {
-  font-variant-numeric: tabular-nums lining-nums;
-  font-stretch: 125%;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 0.85;
+/* Poster type: narrow and heavy, so even long titles can be set very large. */
+@utility display {
+  font-stretch: 62%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  word-spacing: 0.06em;
+  line-height: 0.88;
 }
 
 @utility sign {
-  font-stretch: 108%;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  font-stretch: 75%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* Numerals of equal width, so a running clock never shifts. */
+@utility clock {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-stretch: 62%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 0.85;
 }
 
 @utility press {
   transition:
     transform 160ms var(--ease-out),
-    background-color 160ms ease;
+    background-color 160ms ease,
+    opacity 160ms ease;
   &:active {
     transform: scale(0.97);
   }
 }
 
-/* The moment an event goes live: signal yellow sweeps over the waiting sign. */
-@utility go-live {
-  animation: go-live 700ms cubic-bezier(0.77, 0, 0.175, 1) both;
+/* An event that is still waiting. */
+@utility mono {
+  filter: grayscale(1) contrast(1.08);
 }
-@keyframes go-live {
+
+/* A new photo is drawn across the old one. Also the moment an event turns to colour. */
+@utility wipe {
+  animation: wipe 1100ms cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+@keyframes wipe {
   from {
     clip-path: inset(0 100% 0 0);
   }
   to {
     clip-path: inset(0);
   }
+}
+
+@utility rise {
+  animation: rise 700ms var(--ease-out) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+
+/* Photos settle into place while they are scrolled into view. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .settle {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+    @keyframes settle {
+      from {
+        transform: scale(1.18);
+      }
+    }
+  }
+}
+
+/* The header lies on top of a full-screen photo when the page starts with one. */
+.site-header {
+  height: var(--header);
+}
+@media (min-width: 48rem) {
+  body:has([data-stage]) .site-header {
+    color: #fff;
+  }
+}
+body:has([data-stage]) .site-header > :not(nav) {
+  color: #fff;
+}
+/* Room below the last line, except where an event's colour runs to the end. */
+.site-end {
+  height: 6rem;
+}
+body:has(.event-page) .site-end {
+  display: none;
+}
+[data-stage] {
+  margin-top: calc(var(--header) * -1);
+}
+
+/* An event's photo grows into the full-screen photo of its own page, and back. */
+::view-transition-group(event-photo) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+}
+::view-transition-old(event-photo),
+::view-transition-new(event-photo) {
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Lines that join each nested category to its parent. Rows are 3rem high. */
@@ -160,7 +243,7 @@ dialog[open] {
   animation: arrive 220ms var(--ease-out);
 }
 dialog::backdrop {
-  background: rgb(10 13 15 / 0.6);
+  background: rgb(8 9 10 / 0.7);
 }
 @keyframes arrive {
   from {
@@ -174,5 +257,10 @@ dialog::backdrop {
   *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

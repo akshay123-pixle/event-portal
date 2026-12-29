@@ -66,7 +66,7 @@ function AddForm({ parent, onAdded, onCancel }: AddFormProps) {
           className={`${inputClass} h-11 min-w-40 flex-1`}
           {...describeField(id, error)}
         />
-        <Button type="submit" look="signal" aria-disabled={add.isPending}>
+        <Button type="submit" look="primary" aria-disabled={add.isPending}>
           Add
         </Button>
         {onCancel && <Button onClick={onCancel}>Done</Button>}
@@ -100,7 +100,7 @@ function Branch({ category, tree }: { category: Category; tree: TreeState }) {
             aria-expanded={isOpen}
             aria-label={`${name}, ${children.length} inside`}
             onClick={() => tree.toggle(id)}
-            className="press relative z-10 grid size-11 shrink-0 place-items-center rounded-sign bg-bg hover:bg-line"
+            className="press relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-bg hover:bg-line"
           >
             <ChevronRight
               size={18}
@@ -110,7 +110,7 @@ function Branch({ category, tree }: { category: Category; tree: TreeState }) {
           </button>
         ) : (
           <span className="grid size-11 shrink-0 place-items-center" aria-hidden>
-            <span className="size-2 bg-signal ring-1 ring-ink" />
+            <span className="size-2 rounded-full bg-signal" />
           </span>
         )}
         <span className="min-w-24 text-lg leading-snug font-semibold wrap-anywhere">{name}</span>
@@ -125,7 +125,7 @@ function Branch({ category, tree }: { category: Category; tree: TreeState }) {
           title="Add inside"
           aria-expanded={adding}
           onClick={() => tree.startAdding(adding ? null : id)}
-          className="press ml-1 grid size-11 shrink-0 place-items-center rounded-sign text-muted hover:bg-line hover:text-ink"
+          className="press ml-1 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-line hover:text-ink"
         >
           <Plus size={18} aria-hidden />
         </button>
@@ -174,14 +174,14 @@ export function AdminCategoriesPage() {
   return (
     <div className="px-5 py-8 md:px-10 md:py-10">
       <PageTitle>Categories</PageTitle>
-      <h1 className="sign text-4xl">Categories</h1>
+      <h1 className="display text-6xl md:text-8xl">Categories</h1>
       <p className="mt-2 text-muted">
         {data
           ? `${all.length} ${all.length === 1 ? 'category' : 'categories'}. Any category can hold others.`
           : 'Loading…'}
       </p>
 
-      <div className="mt-8 border-t-2 border-ink pt-6">
+      <div className="mt-8 border-t border-ink pt-6">
         <AddForm parent={null} />
       </div>
 

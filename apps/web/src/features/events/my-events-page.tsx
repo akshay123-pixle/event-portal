@@ -7,9 +7,12 @@ import { EventTime } from '../../components/event-time';
 import { Message } from '../../components/message';
 import { PageTitle } from '../../components/page-title';
 import { Pager } from '../../components/pager';
+import { useTone } from '../../lib/tone';
 import type { PortalEvent } from '../../lib/types';
 import { DeleteOwnDialog } from './delete-own-dialog';
+import { EventLink, useMorph } from './event-link';
 import { CategoryPath, Picture } from './picture';
+import { PosterWall } from './poster';
 import { useOwnLiveEvents, useRefreshEvents, useWaitingEvents } from './use-events';
 
 function DeleteButton({ event, onDelete }: { event: PortalEvent; onDelete: () => void }) {
@@ -19,15 +22,15 @@ function DeleteButton({ event, onDelete }: { event: PortalEvent; onDelete: () =>
       aria-label={`Delete ${event.title}`}
       title="Delete"
       onClick={onDelete}
-      className="press relative z-10 grid size-11 shrink-0 place-items-center rounded-sign opacity-75 hover:opacity-100"
+      className="press relative z-10 grid size-11 shrink-0 place-items-center rounded-full border border-white/50 text-white hover:bg-white hover:text-black"
     >
       <Trash2 size={18} aria-hidden />
     </button>
   );
 }
 
-/** One line of the departures board. It turns yellow at the moment its event goes live. */
-function BoardRow({
+/** Waits in black and white. At the moment the event goes live, colour is drawn across it. */
+function WaitingRow({
   event,
   clockOffset,
   onEnd,
@@ -39,55 +42,54 @@ function BoardRow({
   onDelete: () => void;
 }) {
   const live = event.status === 'published';
+  const photo = event.media[0];
+  const tone = useTone(photo?.url);
+  const morph = useMorph(event.id);
   return (
-    <li className="border-b border-white/15 last:border-0">
+    <li
+      className="tone relative isolate overflow-hidden rounded-box bg-tone-deep text-white"
+      style={tone.style}
+    >
+      <Picture
+        photo={photo}
+        look={live ? 'going-live' : 'mono'}
+        morph={morph}
+        onLoad={tone.onLoad}
+        className="absolute! inset-0 -z-20"
+      />
       <div
-        className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-4 px-5 py-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_14rem_17rem_auto] ${live ? 'go-live bg-signal text-on-signal' : ''}`}
-      >
-        <div className="min-w-0">
-          <h3 className="sign text-2xl wrap-anywhere">
-            <Link to={`/events/${event.id}`} className="after:absolute after:inset-0">
-              {event.title}
-            </Link>
-          </h3>
-          <p className="mt-1.5 text-sm wrap-anywhere opacity-75">
-            {event.category.path.join(' / ')}
-          </p>
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-linear-to-r from-tone-deep/90 to-tone-deep/35"
+      />
+      <div className="flex min-h-80 flex-col justify-between gap-10 p-5 md:p-8">
+        <div className="flex items-start justify-between gap-6">
+          <div className="min-w-0">
+            <h3 className="display text-4xl wrap-anywhere md:text-6xl">
+              <EventLink id={event.id}>{event.title}</EventLink>
+            </h3>
+            <CategoryPath path={event.category.path} className="mt-3 text-tone-light" />
+          </div>
+          <DeleteButton event={event} onDelete={onDelete} />
         </div>
-        <div className="col-start-1 lg:col-start-2">
-          <EventTime time={event.publishAt} size="row" />
-        </div>
-        <div className="col-start-1 text-4xl lg:col-start-3 lg:text-right">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           {live ? (
-            <p role="status" className="sign">
+            <p
+              role="status"
+              className="display rounded-box bg-signal px-4 py-3 text-6xl text-on-signal md:text-8xl"
+            >
               Live now
             </p>
           ) : (
-            <Countdown until={event.publishAt.utc} clockOffset={clockOffset} onEnd={onEnd} />
+            <Countdown
+              until={event.publishAt.utc}
+              clockOffset={clockOffset}
+              onEnd={onEnd}
+              className="text-[16vw] md:text-9xl"
+            />
           )}
-        </div>
-        <div className="col-start-2 row-start-1 lg:col-start-4">
-          <DeleteButton event={event} onDelete={onDelete} />
+          <EventTime time={event.publishAt} size="card" />
         </div>
       </div>
-    </li>
-  );
-}
-
-function LiveRow({ event, onDelete }: { event: PortalEvent; onDelete: () => void }) {
-  return (
-    <li className="group relative grid grid-cols-[6rem_minmax(0,1fr)_auto] items-start gap-x-4 border-b border-line py-6 md:grid-cols-[15rem_minmax(0,1fr)_auto] md:gap-x-8">
-      <Picture photo={event.media[0]} className="aspect-[3/2]" />
-      <div className="flex min-w-0 flex-col gap-2 md:gap-3">
-        <h3 className="sign text-xl wrap-anywhere md:text-3xl">
-          <Link to={`/events/${event.id}`} className="after:absolute after:inset-0">
-            {event.title}
-          </Link>
-        </h3>
-        <EventTime time={event.publishAt} size="row" />
-        <CategoryPath path={event.category.path} />
-      </div>
-      <DeleteButton event={event} onDelete={onDelete} />
     </li>
   );
 }
@@ -123,15 +125,15 @@ export function MyEventsPage() {
   const total = waiting.data?.meta.total ?? 0;
 
   return (
-    <div className="mx-auto max-w-[1600px] py-8 md:px-10 md:py-12">
+    <div className="pt-8 md:pt-14">
       <PageTitle>My events</PageTitle>
-      <h1 className="sign px-5 text-4xl md:px-0 md:text-5xl">My events</h1>
+      <h1 className="display px-5 text-7xl md:px-10 md:text-9xl">My events</h1>
 
       {!ready && !error && (
         <div
           role="status"
           aria-label="Loading your events"
-          className="mt-8 h-64 bg-line motion-safe:animate-pulse"
+          className="mx-3 mt-8 h-80 rounded-box bg-surface motion-safe:animate-pulse md:mx-4"
         />
       )}
       {!ready && error && (
@@ -157,7 +159,7 @@ export function MyEventsPage() {
           action={
             <Link
               to="/events/new"
-              className="press inline-flex min-h-12 items-center rounded-sign bg-signal px-5 font-semibold text-on-signal"
+              className="press inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-bg"
             >
               Add your first event
             </Link>
@@ -168,17 +170,14 @@ export function MyEventsPage() {
       )}
 
       {ready && board.length > 0 && (
-        <section aria-labelledby="waiting-title" className="mt-8 bg-board text-on-board">
-          <h2
-            id="waiting-title"
-            className="border-b border-white/15 px-5 py-4 text-board-muted md:px-8"
-          >
+        <section aria-labelledby="waiting-title" className="mt-10">
+          <h2 id="waiting-title" className="px-5 pb-5 text-xl font-semibold md:px-10">
             Waiting to go live
             {total > waitingEvents.length && ` (the next ${waitingEvents.length} of ${total})`}
           </h2>
-          <ul>
+          <ul className="grid gap-3 px-3 md:gap-4 md:px-4">
             {board.map((event) => (
-              <BoardRow
+              <WaitingRow
                 key={event.id}
                 event={event}
                 clockOffset={waiting.data.clockOffset}
@@ -190,15 +189,16 @@ export function MyEventsPage() {
         </section>
       )}
       {ready && others.length > 0 && (
-        <section aria-labelledby="live-title" className="mt-14 px-5 md:px-0">
-          <h2 id="live-title" className="sign border-b-2 border-ink pb-4 text-2xl">
+        <section aria-labelledby="live-title" className="mt-16">
+          <h2 id="live-title" className="px-5 pb-5 text-xl font-semibold md:px-10">
             Live
           </h2>
-          <ul>
-            {others.map((event) => (
-              <LiveRow key={event.id} event={event} onDelete={() => setDeleting(event)} />
-            ))}
-          </ul>
+          <PosterWall
+            events={others}
+            actionFor={(event) => (
+              <DeleteButton event={event} onDelete={() => setDeleting(event)} />
+            )}
+          />
         </section>
       )}
       {ready && (
@@ -207,7 +207,7 @@ export function MyEventsPage() {
           totalPages={live.data.meta.totalPages}
           onChange={(next) => setParams({ page: String(next) })}
           labels={['Newer', 'Older']}
-          className="mt-10 px-5 md:px-0"
+          className="justify-center pt-14"
         />
       )}
       {deleting && <DeleteOwnDialog event={deleting} onClose={() => setDeleting(null)} />}
