@@ -8,16 +8,30 @@ import type { PrismaClient } from './lib/prisma.js';
 import { isTrustedOrigin } from './middleware/check-origin.js';
 import { createAuthRepository } from './modules/auth/auth.repository.js';
 import { createAuthService } from './modules/auth/auth.service.js';
+import { createCategoryRepository } from './modules/categories/category.repository.js';
+import { createCategoryService } from './modules/categories/category.service.js';
+import { createEventRepository } from './modules/events/event.repository.js';
+import { createEventService } from './modules/events/event.service.js';
+import { createUserRepository } from './modules/users/user.repository.js';
 import { createSessionNotifier, registerSessionSockets } from './realtime/session-events.js';
+import { createLocalStorage } from './storage/local-storage.js';
+import type { Storage } from './storage/storage.js';
 
 export interface ServerDependencies {
   prisma: PrismaClient;
   logger: Logger;
-  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE'>;
+  config: Pick<Env, 'ALLOWED_ORIGINS' | 'COOKIE_SECURE' | 'UPLOAD_DIR'>;
+  /** Defaults to the upload folder on this computer. */
+  storage?: Storage;
 }
 
 /** Connects every part of the API. The caller decides when to start listening. */
-export function createHttpServer({ prisma, logger, config }: ServerDependencies): {
+export function createHttpServer({
+  prisma,
+  logger,
+  config,
+  storage = createLocalStorage(config.UPLOAD_DIR),
+}: ServerDependencies): {
   app: Express;
   server: HttpServer;
   io: SocketServer;
@@ -29,7 +43,23 @@ export function createHttpServer({ prisma, logger, config }: ServerDependencies)
   const authService = createAuthService(createAuthRepository(prisma), createSessionNotifier(io));
   registerSessionSockets(io, authService, logger);
 
-  const app = createApp({ prisma, logger, config, authService });
+  const categoryService = createCategoryService(createCategoryRepository(prisma));
+  const eventService = createEventService({
+    repository: createEventRepository(prisma),
+    categoryService,
+    storage,
+    logger,
+  });
+
+  const app = createApp({
+    prisma,
+    logger,
+    config,
+    authService,
+    categoryService,
+    eventService,
+    userRepository: createUserRepository(prisma),
+  });
   const server = createServer(app);
   io.attach(server);
 

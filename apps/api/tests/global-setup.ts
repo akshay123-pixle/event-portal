@@ -1,22 +1,21 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { promisify } from 'node:util';
+import { TEST_WORKERS, testDatabaseUrl } from './test-database.js';
 
-/** Creates the test database if needed and applies the migrations. */
-export default function setup(): void {
+/** Creates the test databases if needed and applies the migrations. */
+export default async function setup(): Promise<void> {
   const envFile = new URL('../../../.env', import.meta.url);
   if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-  const url = process.env.TEST_DATABASE_URL;
-  // Tests delete data, so never let them near a normal database.
-  if (!url || !new URL(url).pathname.endsWith('_test')) {
-    throw new Error('TEST_DATABASE_URL must point to a database whose name ends in "_test"');
-  }
-
   // Run Prisma through Node, because .cmd launchers fail on Windows paths containing "&".
   const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');
-  execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
-    env: { ...process.env, DATABASE_URL: url },
-    stdio: 'pipe',
-  });
+  await Promise.all(
+    Array.from({ length: TEST_WORKERS }, (_, index) =>
+      promisify(execFile)(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+        env: { ...process.env, DATABASE_URL: testDatabaseUrl(index + 1) },
+      }),
+    ),
+  );
 }

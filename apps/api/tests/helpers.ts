@@ -1,19 +1,29 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { hash } from '@node-rs/argon2';
 import { createHttpServer } from '../src/http-server.js';
+import { testDatabaseUrl } from './test-database.js';
 import { createLogger } from '../src/lib/logger.js';
 import { createPrismaClient, type PrismaClient } from '../src/lib/prisma.js';
+import type { Storage } from '../src/storage/storage.js';
 
 export function createTestPrisma(): PrismaClient {
-  const url = process.env.TEST_DATABASE_URL;
-  if (!url) throw new Error('TEST_DATABASE_URL is not set');
-  return createPrismaClient(url);
+  return createPrismaClient(testDatabaseUrl(Number(process.env.VITEST_POOL_ID)));
 }
 
-export function createTestServer(prisma: PrismaClient) {
+export const uploadDir = mkdtempSync(path.join(tmpdir(), 'event-portal-test-'));
+
+export function createTestServer(prisma: PrismaClient, storage?: Storage) {
   return createHttpServer({
     prisma,
     logger: createLogger({ LOG_LEVEL: 'silent', NODE_ENV: 'test' }),
-    config: { ALLOWED_ORIGINS: ['http://localhost:5173'], COOKIE_SECURE: false },
+    config: {
+      ALLOWED_ORIGINS: ['http://localhost:5173'],
+      COOKIE_SECURE: false,
+      UPLOAD_DIR: uploadDir,
+    },
+    ...(storage && { storage }),
   });
 }
 
@@ -24,9 +34,10 @@ export async function createTestUser(
   prisma: PrismaClient,
   username: string,
   role: 'USER' | 'ADMIN' = 'USER',
+  timezone = 'UTC',
 ) {
   return prisma.user.create({
-    data: { username, name: username, role, passwordHash: await passwordHash },
+    data: { username, name: username, role, timezone, passwordHash: await passwordHash },
   });
 }
 

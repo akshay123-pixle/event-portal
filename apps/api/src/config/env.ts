@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { z } from 'zod';
 
 const originList = z
@@ -14,6 +15,11 @@ const envSchema = z.object({
   ALLOWED_ORIGINS: originList.default(['http://localhost:5173']),
   /** Keep true on HTTPS. Safari ignores secure cookies on plain http://localhost. */
   COOKIE_SECURE: z.stringbool().default(true),
+  /** Folder for event photos. Defaults to apps/api/uploads. */
+  UPLOAD_DIR: z
+    .string()
+    .min(1)
+    .default(path.resolve(import.meta.dirname, '../../uploads')),
 });
 
 export type Env = z.infer<typeof envSchema>;
