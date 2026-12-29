@@ -48,6 +48,64 @@ test('events are filtered, trashed, restored and deleted for good', async ({ pag
   await expect(row(live)).toBeHidden();
 });
 
+test('search works together with the filter, the address and the back button', async ({ page }) => {
+  const word = unique('Regatta').replace(' ', '');
+  await logIn(page, 'admin');
+  await addEvent(page, `${word} live`);
+  await publishIn(await addEvent(page, `${word} waiting`), 600);
+  await page.goto('/admin/events');
+  const rows = page.getByRole('row').filter({ has: page.getByRole('rowheader') });
+  const search = page.getByLabel('Search by title or username');
+
+  await search.fill(word.toLowerCase());
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('button', { name: 'Not published', exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(`${word} waiting`);
+  await page.reload();
+  await expect(search).toHaveValue(word.toLowerCase());
+  await expect(rows).toHaveCount(1);
+
+  await search.fill('nobody-has-this-name');
+  await expect(page.getByText('Nothing found for')).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue(word.toLowerCase());
+  await expect(rows).toHaveCount(2);
+
+  await search.fill('james');
+  await expect(rows.first()).toContainText('@james');
+  await expect(rows.filter({ hasNotText: '@james' })).toHaveCount(0);
+});
+
+test('only an admin can preview an event of someone else that is waiting', async ({
+  page,
+  browser,
+}) => {
+  const title = unique('Secret supper');
+  const owner = await (await browser.newContext()).newPage();
+  await logIn(owner, 'priya');
+  const id = await addEvent(owner, title);
+  await publishIn(id, 3600);
+
+  await logIn(page, 'admin');
+  await page.goto('/admin/events');
+  await page.getByRole('link', { name: title }).click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByText('Admin preview')).toBeVisible();
+  await page.getByRole('link', { name: 'Back to admin' }).click();
+  await expect(page).toHaveURL('/admin/events');
+
+  const other = await (await browser.newContext()).newPage();
+  await logIn(other, 'james');
+  await other.goto(`/events/${id}`);
+  await expect(other.getByText('This event is not available')).toBeVisible();
+  await other.goto(`/admin/events/${id}`);
+  await expect(other).toHaveURL('/');
+  for (const path of ['events', 'admin/events']) {
+    expect((await other.request.get(`/api/v1/${path}/${id}`)).ok()).toBe(false);
+  }
+});
+
 test('categories can be added inside any other category', async ({ page }) => {
   const parent = unique('Sport');
   await logIn(page, 'admin');

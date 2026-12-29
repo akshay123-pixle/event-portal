@@ -25,6 +25,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       '/',
       `/events/${live}`,
       `/events/${waiting}`,
+      `/admin/events/${waiting}`,
       '/events/new',
       '/mine',
       '/admin/events',
@@ -36,13 +37,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
         await page.waitForLoadState('networkidle');
         await expectAccessible(page);
-        await page.setViewportSize({ width: 360, height: 740 });
-        await expect
-          .poll(
-            () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-            { message: `${path} should not scroll sideways` },
-          )
-          .toBeLessThanOrEqual(0);
+        for (const width of [1024, 768, 360]) {
+          await page.setViewportSize({ width, height: 740 });
+          await expect
+            .poll(
+              () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+              { message: `${path} should not scroll sideways at ${width}px` },
+            )
+            .toBeLessThanOrEqual(0);
+        }
         await page.setViewportSize({ width: 1280, height: 720 });
       });
     }

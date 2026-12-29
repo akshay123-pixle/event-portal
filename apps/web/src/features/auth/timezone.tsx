@@ -106,7 +106,7 @@ export function LocalClock() {
       >
         <span className="sr-only">Change time zone. Now </span>
         <span className="clock text-2xl">{clockTime(useNow(), timezone)}</span>
-        <span className="text-sm max-sm:sr-only">{zoneCity(timezone)}</span>
+        <span className="text-sm max-xl:sr-only">{zoneCity(timezone)}</span>
       </button>
       {open && <TimezoneDialog onClose={() => setOpen(false)} />}
     </>

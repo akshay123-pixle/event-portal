@@ -1,9 +1,16 @@
-import { RotateCcw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { RotateCcw, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Link,
+  NavigationType,
+  useLocation,
+  useNavigationType,
+  useSearchParams,
+} from 'react-router';
 import { Button } from '../../components/button';
 import { Countdown } from '../../components/countdown';
 import { EventTime } from '../../components/event-time';
+import { inputClass } from '../../components/field';
 import { Message } from '../../components/message';
 import { PageTitle } from '../../components/page-title';
 import { Pager } from '../../components/pager';
@@ -41,8 +48,8 @@ function EventRow({
   const refresh = useRefreshEvents();
   const cover = event.media[0];
   return (
-    <tr className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-b border-line py-4 lg:table-row lg:py-0 lg:hover:bg-surface">
-      <td className="row-span-2 self-start lg:w-32 lg:py-3 lg:pr-4 lg:pl-3">
+    <tr className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-b border-line py-4 xl:table-row xl:py-0 xl:hover:bg-surface">
+      <td className="row-span-2 self-start xl:w-32 xl:py-3 xl:pr-4 xl:pl-3">
         {cover && (
           <img
             src={cover.url}
@@ -50,33 +57,36 @@ function EventRow({
             width={96}
             height={64}
             loading="lazy"
-            className="h-16 w-20 rounded-md bg-line object-cover lg:w-24"
+            className="h-16 w-20 rounded-md bg-line object-cover xl:w-24"
           />
         )}
       </td>
-      <th scope="row" className="min-w-0 text-left font-normal lg:py-3 lg:pr-6">
+      <th scope="row" className="min-w-0 text-left font-normal xl:py-3 xl:pr-6">
         <span className="block leading-snug font-semibold wrap-anywhere">
-          {event.status === 'published' && !event.deletedAt ? (
-            <Link to={`/events/${event.id}`} className="hover:underline">
+          {event.deletedAt ? (
+            event.title
+          ) : (
+            <Link
+              to={`${event.status === 'published' ? '' : '/admin'}/events/${event.id}`}
+              className="inline-block py-0.5 hover:underline"
+            >
               {event.title}
             </Link>
-          ) : (
-            event.title
           )}
         </span>
         <span className="block text-sm wrap-anywhere text-muted">
           {event.category.path.join(' / ')}
         </span>
       </th>
-      <td className="col-start-2 text-sm lg:pr-6">
-        <span className="font-semibold lg:block">{event.createdBy.name}</span>{' '}
+      <td className="col-start-2 text-sm xl:pr-6">
+        <span className="font-semibold xl:block">{event.createdBy.name}</span>{' '}
         <span className="text-muted">@{event.createdBy.username}</span>
-        <span className="block text-muted lg:hidden">{photoSummary(event)}</span>
+        <span className="block text-muted xl:hidden">{photoSummary(event)}</span>
       </td>
-      <td className="hidden pr-6 text-sm whitespace-nowrap text-muted lg:table-cell">
+      <td className="hidden pr-6 text-sm whitespace-nowrap text-muted xl:table-cell">
         {photoSummary(event)}
       </td>
-      <td className="col-start-2 text-sm lg:pr-6">
+      <td className="col-start-2 text-sm xl:pr-6">
         <StatusLabel status={event.deletedAt ? 'deleted' : event.status} />
         {!event.deletedAt && event.status === 'unpublished' && (
           <span className="mt-0.5 block text-muted">
@@ -90,10 +100,10 @@ function EventRow({
           </span>
         )}
       </td>
-      <td className="col-start-2 lg:pr-6">
+      <td className="col-start-2 xl:pr-6">
         <EventTime time={event.publishAt} size="row" />
       </td>
-      <td className="col-start-3 row-start-1 lg:pr-3 lg:text-right">
+      <td className="col-start-3 row-start-1 xl:pr-3 xl:text-right">
         <span className="inline-flex">
           {event.deletedAt && (
             <button
@@ -122,18 +132,72 @@ function EventRow({
   );
 }
 
+/** Searches shortly after the last key press, so each letter is not a request of its own. */
+function SearchBox({ value, onSearch }: { value: string; onSearch: (search: string) => void }) {
+  const [text, setText] = useState(value);
+  const wanted = text.trim();
+  const { key } = useLocation();
+  const wentBack = useNavigationType() === NavigationType.Pop;
+  const [lastKey, setLastKey] = useState(key);
+  if (key !== lastKey) {
+    setLastKey(key);
+    // The browser's back button can bring back an earlier search.
+    if (wentBack) setText(value);
+  }
+  useEffect(() => {
+    if (wanted === value) return;
+    const timer = window.setTimeout(() => onSearch(wanted), 300);
+    return () => window.clearTimeout(timer);
+  }, [wanted, value, onSearch]);
+  return (
+    <div role="search" className="relative w-full md:w-80">
+      <Search
+        size={18}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+      />
+      <input
+        type="search"
+        aria-label="Search by title or username"
+        placeholder="Title or username"
+        value={text}
+        maxLength={150}
+        onChange={(event) => setText(event.target.value)}
+        className={`${inputClass} h-11 pl-11 text-base! placeholder:text-muted`}
+      />
+    </div>
+  );
+}
+
 export function AdminEventsPage() {
   const [params, setParams] = useSearchParams();
   const status = filters.find(({ value }) => value === params.get('status'))?.value ?? null;
+  const search = params.get('q')?.trim().slice(0, 150) ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const { data, error, refetch, isPlaceholderData } = useAdminEvents(status, page);
+  const { data, error, refetch, isPlaceholderData } = useAdminEvents(status, page, search);
   const [deleting, setDeleting] = useState<AdminEvent | null>(null);
 
   const show = (next: AdminFilter, nextPage = 1) =>
     setParams({
       ...(next && { status: next }),
+      ...(search && { q: search }),
       ...(nextPage > 1 && { page: String(nextPage) }),
     });
+
+  const searchFor = useCallback(
+    (text: string) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (text) next.set('q', text);
+          else next.delete('q');
+          next.delete('page');
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      ),
+    [setParams],
+  );
 
   return (
     <div className="px-5 py-8 md:px-10 md:py-10">
@@ -145,18 +209,21 @@ export function AdminEventsPage() {
             {data ? `${data.meta.total} ${data.meta.total === 1 ? 'event' : 'events'}` : 'Loading…'}
           </p>
         </div>
-        <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
-          {filters.map(({ value, label }) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={value === status}
-              onClick={() => show(value)}
-              className="press min-h-11 rounded-full px-3 font-semibold text-muted hover:text-ink sm:px-4 aria-pressed:bg-ink aria-pressed:text-bg"
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex max-w-full flex-wrap items-center gap-x-6 gap-y-3">
+          <SearchBox value={search} onSearch={searchFor} />
+          <div role="group" aria-label="Filter by status" className="flex flex-wrap sm:gap-1">
+            {filters.map(({ value, label }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={value === status}
+                onClick={() => show(value)}
+                className="press min-h-11 rounded-full px-2.5 font-semibold text-muted hover:text-ink sm:px-4 aria-pressed:bg-ink aria-pressed:text-bg"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -169,15 +236,27 @@ export function AdminEventsPage() {
         </Message>
       )}
       {data?.data.length === 0 && (
-        <Message title={status === 'deleted' ? 'The trash is empty' : 'No events here'}>
-          {status ? 'Choose another filter to see more events.' : 'New events will appear here.'}
+        <Message
+          title={
+            search
+              ? `Nothing found for “${search}”`
+              : status === 'deleted'
+                ? 'The trash is empty'
+                : 'No events here'
+          }
+        >
+          {search
+            ? 'Check the spelling, or choose another filter.'
+            : status
+              ? 'Choose another filter to see more events.'
+              : 'New events will appear here.'}
         </Message>
       )}
       {data && data.data.length > 0 && (
         <table
-          className={`mt-8 block w-full border-t border-ink transition-opacity lg:table ${isPlaceholderData ? 'opacity-60' : ''}`}
+          className={`mt-8 block w-full border-t border-ink transition-opacity xl:table ${isPlaceholderData ? 'opacity-60' : ''}`}
         >
-          <thead className="hidden text-left text-sm text-muted lg:table-header-group">
+          <thead className="hidden text-left text-sm text-muted xl:table-header-group">
             <tr className="border-b border-line">
               <th scope="col" className="py-3 pl-3 font-medium">
                 <span className="sr-only">Photo</span>
@@ -202,7 +281,7 @@ export function AdminEventsPage() {
               </th>
             </tr>
           </thead>
-          <tbody className="block lg:table-row-group">
+          <tbody className="block xl:table-row-group">
             {data.data.map((event) => (
               <EventRow
                 key={event.id}

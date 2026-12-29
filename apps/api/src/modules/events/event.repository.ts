@@ -37,14 +37,21 @@ export interface EventFilter {
   /** Without a status, every event that is not deleted matches. */
   status?: EventStatus | undefined;
   createdById?: string | undefined;
+  /** Part of a title or of the creator's username, in any case. */
+  search?: string | undefined;
 }
 
-function toWhere({ status, createdById }: EventFilter, now: Date): Prisma.EventWhereInput {
+/** So that "%" and "_" are searched for as they are, instead of matching anything. */
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&');
+
+function toWhere({ status, createdById, search }: EventFilter, now: Date): Prisma.EventWhereInput {
+  const contains = search && { contains: escapeLike(search), mode: 'insensitive' as const };
   return {
     ...(createdById && { createdById }),
     deletedAt: status === 'deleted' ? { not: null } : null,
     ...(status === 'published' && { publishAt: { lte: now } }),
     ...(status === 'unpublished' && { publishAt: { gt: now } }),
+    ...(contains && { OR: [{ title: contains }, { createdBy: { username: contains } }] }),
   };
 }
 

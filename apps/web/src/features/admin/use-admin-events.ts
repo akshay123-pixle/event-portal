@@ -6,12 +6,17 @@ import { fetchEvents, REFRESH_MS, useEventChange } from '../events/use-events';
 export type AdminFilter = 'published' | 'unpublished' | 'deleted' | null;
 export type DeleteMode = 'temporary' | 'permanent';
 
-export const useAdminEvents = (status: AdminFilter, page: number) =>
+export const useAdminEvents = (status: AdminFilter, page: number, search: string) =>
   useQuery({
-    queryKey: ['events', 'admin', status, page],
+    queryKey: ['events', 'admin', status, page, search],
     queryFn: () =>
       fetchEvents<AdminEvent>(
-        `/admin/events?limit=20&page=${page}${status ? `&status=${status}` : ''}`,
+        `/admin/events?${new URLSearchParams({
+          limit: '20',
+          page: String(page),
+          ...(status && { status }),
+          ...(search && { q: search }),
+        }).toString()}`,
       ),
     refetchInterval: REFRESH_MS,
     placeholderData: keepPreviousData,

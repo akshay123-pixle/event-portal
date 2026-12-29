@@ -45,7 +45,7 @@ export function NextUp({ event, clockOffset }: { event: PortalEvent; clockOffset
           <p className="sign max-w-[28ch] min-w-0 text-3xl wrap-anywhere md:text-5xl">
             <EventLink id={event.id}>{event.title}</EventLink>
           </p>
-          <EventTime time={event.publishAt} size="card" />
+          <EventTime time={event.publishAt} size="card" label="Goes live" />
         </div>
       </div>
     </aside>

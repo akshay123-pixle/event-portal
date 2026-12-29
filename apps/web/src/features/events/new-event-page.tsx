@@ -132,9 +132,13 @@ function Preview({
           <p className="line-clamp-3 wrap-anywhere text-tone-light">{draft.description}</p>
         )}
         {utc ? (
-          <EventTime time={{ utc, timezone, local: '', display: '' }} size="card" />
+          <EventTime
+            time={{ utc, timezone, local: '', display: '' }}
+            size="card"
+            label={draft.publishNow ? 'Published' : 'Goes live'}
+          />
         ) : (
-          <p className="clock text-5xl">--:--</p>
+          <p className="sign text-3xl">Pick a date and time</p>
         )}
         <CategoryPath path={path ?? ['Category']} />
         <p className="text-sm text-tone-light">
@@ -345,7 +349,8 @@ export function NewEventPage() {
               <MomentCheck utc={utc} timezone={timezone} />
             ) : (
               <p className="text-sm text-muted">
-                Use your own clock: {zoneCity(timezone)}, {zoneOffset(now, timezone)}.
+                Pick a date and time on your own clock: {zoneCity(timezone)},{' '}
+                {zoneOffset(now, timezone)}.
               </p>
             )}
           </fieldset>

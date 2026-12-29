@@ -13,6 +13,7 @@ export function adminRoutes(
   router.use(requireRole('ADMIN'));
 
   router.get('/events', events.listForAdmin);
+  router.get('/events/:id', events.getForAdmin);
   router.delete('/events/:id', events.deleteAsAdmin);
   router.post('/events/:id/restore', events.restore);
   router.post('/categories', validateBody(createCategorySchema), categories.create);

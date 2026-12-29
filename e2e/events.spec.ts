@@ -12,7 +12,10 @@ test('login explains what is wrong', async ({ page }) => {
 test('an event is added, waits, and can be deleted by its owner', async ({ page, browser }) => {
   const title = unique('Evening market');
   await logIn(page, 'priya');
+  await expect(page.getByText('Priya Sharma').filter({ visible: true })).toBeVisible();
   await page.getByRole('link', { name: 'Add event' }).click();
+  await expect(page.getByLabel('Preview')).toContainText('Pick a date and time');
+  await expect(page.getByText('Pick a date and time on your own clock')).toBeVisible();
 
   await test.step('missing fields are pointed out', async () => {
     await page.getByRole('button', { name: 'Schedule event' }).click();
@@ -73,6 +76,29 @@ test('an event goes live by itself when its countdown ends', async ({ page }) =>
   await expect(row.getByText('Live now')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('link', { name: 'Events', exact: true }).click();
   await expect(page.getByRole('link', { name: title })).toBeVisible();
+});
+
+test('every page opens at the top', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 });
+  await logIn(page, 'priya');
+  const top = async (path: string, name: string) => {
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeAttached();
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, 9999));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  };
+  await top('/', 'Events');
+  await page.getByRole('link', { name: 'My events' }).click();
+  await top('/mine', 'My events');
+  await page.getByRole('link', { name: 'Add event' }).click();
+  await top('/events/new', 'Add event');
+  // An address that is typed in also starts at the top.
+  await page.goto('/');
+  await top('/', 'Events');
+  await page.goto('/events/new');
+  await top('/events/new', 'Add event');
 });
 
 test('times follow the time zone the user chooses', async ({ page }) => {

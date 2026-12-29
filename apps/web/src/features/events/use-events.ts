@@ -42,10 +42,10 @@ export const useOwnLiveEvents = (page: number) =>
   });
 
 /** An event that a list has already loaded, so its page can open at once. */
-function findLoaded(queryClient: QueryClient, id: string) {
+function findLoaded(queryClient: QueryClient, id: string, asAdmin: boolean) {
   const lists = queryClient.getQueriesData<Awaited<ReturnType<typeof fetchEvents<PortalEvent>>>>({
     queryKey: ['events'],
-    predicate: ({ queryKey }) => queryKey[1] !== 'one',
+    predicate: ({ queryKey }) => queryKey[1] !== 'one' && (queryKey[1] === 'admin') === asAdmin,
   });
   for (const [, list] of lists) {
     const event = list?.data.find((item) => item.id === id);
@@ -54,14 +54,14 @@ function findLoaded(queryClient: QueryClient, id: string) {
   return undefined;
 }
 
-export function useEvent(id: string) {
+export function useEvent(id: string, asAdmin = false) {
   const queryClient = useQueryClient();
   return useQuery({
-    placeholderData: () => findLoaded(queryClient, id),
-    queryKey: ['events', 'one', id],
+    placeholderData: () => findLoaded(queryClient, id, asAdmin),
+    queryKey: ['events', 'one', id, asAdmin],
     queryFn: async () => {
       const { data, meta } = await api<{ data: PortalEvent; meta: { serverTime: string } }>(
-        `/events/${encodeURIComponent(id)}`,
+        `${asAdmin ? '/admin' : ''}/events/${encodeURIComponent(id)}`,
       );
       return { event: data, clockOffset: offsetFrom(meta.serverTime) };
     },

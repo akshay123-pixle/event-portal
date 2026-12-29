@@ -87,6 +87,8 @@ const DAY = 86_400 * SECOND;
  * decision by the same rules: null if daylight saving skips it, and the first if it happens twice.
  */
 export function localToUtc(local: string, timezone: string): string | null {
+  // Without this check, browsers read an empty value as 1 January 2000.
+  if (!/^\d{4,}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
   const wall = Date.parse(`${local}:00Z`);
   if (Number.isNaN(wall)) return null;
   const moments = [wall - DAY, wall + DAY]

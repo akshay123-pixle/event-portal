@@ -31,6 +31,13 @@ export const listOwnEventsSchema = z.object({
 export const listAdminEventsSchema = z.object({
   ...pagination,
   status: z.enum(['published', 'unpublished', 'deleted']).optional(),
+  /** Matches part of an event's title or of its creator's username. */
+  q: z
+    .string()
+    .trim()
+    .max(150, 'Use 150 characters or fewer')
+    .refine((value) => !value.includes('\0'), 'Contains a character that is not allowed')
+    .optional(),
 });
 
 export const deleteEventSchema = z.object({

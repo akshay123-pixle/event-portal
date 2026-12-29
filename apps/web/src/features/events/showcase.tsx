@@ -42,7 +42,7 @@ export function Showcase({ events }: { events: PortalEvent[] }) {
               <EventLink id={event.id}>{event.title}</EventLink>
             </h2>
             <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
-              <EventTime time={event.publishAt} size="card" />
+              <EventTime time={event.publishAt} size="card" label="Published" />
               <CategoryPath path={event.category.path} className="text-base!" />
             </div>
           </div>

@@ -33,8 +33,16 @@ export function createEventController(eventService: EventService) {
     },
 
     listForAdmin: async (req: Request, res: Response) => {
-      const { status, ...page } = validate(listAdminEventsSchema, req.query);
-      sendPage(res, page, await eventService.listForAdmin(currentAuth(req).user, page, status));
+      const { status, q, ...page } = validate(listAdminEventsSchema, req.query);
+      sendPage(res, page, await eventService.listForAdmin(currentAuth(req).user, page, status, q));
+    },
+
+    getForAdmin: async (req: Request, res: Response) => {
+      const { event, now } = await eventService.getForAdmin(
+        readId(req.params),
+        currentAuth(req).user,
+      );
+      res.json({ data: event, meta: { serverTime: now.toISOString() } });
     },
 
     get: async (req: Request, res: Response) => {

@@ -22,8 +22,14 @@ export function EventPage() {
   return <EventDetails key={id} id={id} />;
 }
 
-function EventDetails({ id }: { id: string }) {
-  const { data, error, refetch } = useEvent(id);
+/** Shows an admin any event as users will see it, also before it is published. */
+export function AdminPreviewPage() {
+  const { id = '' } = useParams();
+  return <EventDetails key={id} id={id} asAdmin />;
+}
+
+function EventDetails({ id, asAdmin = false }: { id: string; asAdmin?: boolean }) {
+  const { data, error, refetch } = useEvent(id, asAdmin);
 
   if (error instanceof ApiError && error.status === 404) {
     return (
@@ -57,10 +63,18 @@ function EventDetails({ id }: { id: string }) {
     );
   }
 
-  return <EventView {...data} />;
+  return <EventView {...data} asAdmin={asAdmin} />;
 }
 
-function EventView({ event, clockOffset }: { event: PortalEvent; clockOffset: number }) {
+function EventView({
+  event,
+  clockOffset,
+  asAdmin,
+}: {
+  event: PortalEvent;
+  clockOffset: number;
+  asAdmin: boolean;
+}) {
   const refresh = useRefreshEvents();
   const user = useUser();
   const navigate = useNavigate();
@@ -86,6 +100,19 @@ function EventView({ event, clockOffset }: { event: PortalEvent; clockOffset: nu
         }
       >
         <div className="flex flex-col gap-8 px-5 pt-32 pb-24 md:px-10 md:pb-10">
+          {asAdmin && (
+            <p className="flex w-fit flex-wrap items-center gap-x-4 rounded-box bg-white px-4 py-1.5 text-black">
+              {live
+                ? 'Admin preview'
+                : 'Admin preview. Only its owner and admins can see this event until it goes live.'}
+              <Link
+                to="/admin/events"
+                className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
+              >
+                Back to admin
+              </Link>
+            </p>
+          )}
           <h1 className={`display max-w-[16ch] wrap-anywhere ${titleSize(title, 'stage')}`}>
             {title}
           </h1>
@@ -110,7 +137,11 @@ function EventView({ event, clockOffset }: { event: PortalEvent; clockOffset: nu
                   Live now
                 </p>
               )}
-              <EventTime time={event.publishAt} size={live ? 'lead' : 'card'} />
+              <EventTime
+                time={event.publishAt}
+                size={live ? 'lead' : 'card'}
+                label={live ? 'Published' : 'Goes live'}
+              />
             </div>
             <GalleryControls photos={media} selected={selected} onSelect={setSelected} />
           </div>

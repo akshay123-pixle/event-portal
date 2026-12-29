@@ -103,8 +103,8 @@ export const eventSeeds: EventSeed[] = [
     photos: ['anvil'],
   },
   {
-    title: 'Container yard walk (old date)',
-    description: 'Replaced by the open day.',
+    title: 'Container yard walk',
+    description: 'A guided walk between the stacks, from the main gate to the cranes on the quay.',
     category: 'Logistics',
     createdBy: 'priya',
     minutesFromNow: -8 * DAY,

@@ -125,8 +125,16 @@ export function createEventService({ repository, categoryService, storage, logge
     listOwn: (user: PublicUser, page: Page, status?: EventStatus) =>
       listPage(user, { status, createdById: user.id }, page, presentEvent),
 
-    listForAdmin: (admin: PublicUser, page: Page, status?: EventStatus) =>
-      listPage(admin, { status }, page, presentAdminEvent),
+    listForAdmin: (admin: PublicUser, page: Page, status?: EventStatus, search?: string) =>
+      listPage(admin, { status, search }, page, presentAdminEvent),
+
+    /** Any event, whoever added it and whatever its status. */
+    async getForAdmin(id: string, admin: PublicUser) {
+      const now = new Date();
+      const event = await repository.findById(id);
+      if (!event) throw notFound();
+      return { event: presentAdminEvent(event, await viewerFor(admin, now)), now };
+    },
 
     async get(id: string, user: PublicUser) {
       const now = new Date();

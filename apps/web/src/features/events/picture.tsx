@@ -65,7 +65,7 @@ export const CategoryPath = ({ path, className = '' }: { path: string[]; classNa
 );
 
 /** Longer titles are set smaller, so each one fills its poster. */
-export function titleSize(title: string, place: 'stage' | 'poster' | 'small') {
+export function titleSize(title: string, place: 'stage' | 'poster' | 'card') {
   const longestWord = Math.max(...title.split(/\s+/).map((word) => word.length));
   const step = title.length > 70 || longestWord > 18 ? 2 : title.length > 26 ? 1 : 0;
   return {
@@ -79,6 +79,6 @@ export function titleSize(title: string, place: 'stage' | 'poster' | 'small') {
       'text-[clamp(2.75rem,5vw,5.75rem)]',
       'text-[clamp(2rem,3.2vw,3.5rem)]',
     ],
-    small: ['text-5xl', 'text-4xl', 'text-3xl'],
+    card: ['text-5xl', 'text-[2.625rem]', 'text-3xl'],
   }[place][step];
 }

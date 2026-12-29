@@ -306,6 +306,43 @@ describe('admin event list', () => {
     ]);
   });
 
+  it('searches titles and usernames, together with the status and the pages', async () => {
+    const { id: jamesId } = await prisma.user.findUniqueOrThrow({ where: { username: 'james' } });
+    await insert('Jazz night', -HOUR);
+    await insert('Jazz brunch', HOUR);
+    await insert('100% wool', -2 * HOUR);
+    await insertEvent(prisma, {
+      title: 'Poetry',
+      createdById: jamesId,
+      categoryId,
+      publishAt: new Date(Date.now() - 3 * HOUR),
+    });
+    const search = (query: string) => admin.get(`/api/v1/admin/events?${query}`).expect(200);
+
+    expect(titlesOf(await search('q=JAZZ'))).toEqual(['Jazz brunch', 'Jazz night']);
+    expect(titlesOf(await search('q=jazz&status=published'))).toEqual(['Jazz night']);
+    expect(titlesOf(await search('q=%20james%20'))).toEqual(['Poetry']);
+    expect(titlesOf(await search('q='))).toHaveLength(4);
+    // These would match everything if they reached the database as wildcards.
+    expect(titlesOf(await search('q=%25'))).toEqual(['100% wool']);
+    expect(titlesOf(await search('q=_'))).toEqual([]);
+
+    const second = await search('q=priya&limit=2&page=2');
+    expect(titlesOf(second)).toEqual(['100% wool']);
+    expect(second.body).toMatchObject({ meta: { total: 3, totalPages: 2 } });
+  });
+
+  it('lets only an admin preview an event of someone else that is waiting', async () => {
+    const { id } = await insert('Waiting', HOUR);
+    const preview = await admin.get(`/api/v1/admin/events/${id}`).expect(200);
+    expect(dataOf<object>(preview)).toMatchObject({ title: 'Waiting', status: 'unpublished' });
+    await admin.get('/api/v1/admin/events/0199c0de-0000-7000-8000-000000000000').expect(404);
+
+    await james.get(`/api/v1/admin/events/${id}`).expect(403);
+    await james.get(`/api/v1/events/${id}`).expect(404);
+    await request(app).get(`/api/v1/admin/events/${id}`).expect(401);
+  });
+
   it('is closed to everyone else', async () => {
     const { id } = await insert('Live', -HOUR);
     await priya.get('/api/v1/admin/events').expect(403);

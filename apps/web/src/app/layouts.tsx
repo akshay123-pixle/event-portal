@@ -18,7 +18,8 @@ function LoggedIn() {
         Skip to content
       </a>
       <Outlet />
-      <ScrollRestoration />
+      {/* The first page of a visit always has the same key, so it is told apart by its address. */}
+      <ScrollRestoration getKey={({ key, pathname }) => (key === 'default' ? pathname : key)} />
     </>
   );
 }
@@ -55,17 +56,34 @@ function LogoutButton({ className = '' }: { className?: string }) {
   );
 }
 
+function UserName({ className }: { className: string }) {
+  return (
+    <span className={`truncate ${className}`}>
+      <span className="sr-only">Logged in as </span>
+      {useUser().name}
+    </span>
+  );
+}
+
+/** For pages that only admins may open. The API refuses everyone else as well. */
+export function RequireAdmin() {
+  return useUser().role === 'ADMIN' ? <Outlet /> : <Navigate to="/" replace />;
+}
+
 const mainLink =
-  'press flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-3 font-semibold whitespace-nowrap max-md:text-sm md:min-h-11 md:px-4 md:text-lg md:hover:underline md:hover:underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-signal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8';
+  'press flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-3 font-semibold whitespace-nowrap max-md:text-sm md:min-h-11 md:px-3 lg:px-4 lg:text-lg md:hover:underline md:hover:underline-offset-8 aria-[current=page]:underline aria-[current=page]:decoration-signal aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8';
 
 export function UserLayout() {
   const user = useUser();
   return (
     <>
-      <header className="site-header relative z-30 flex items-center gap-4 px-5 md:gap-6 md:px-10">
-        <Link to="/" className="display mr-auto py-2 text-3xl whitespace-nowrap md:mr-4">
-          Event Portal
-        </Link>
+      <header className="site-header relative z-30 flex items-center gap-4 px-5 md:px-6 lg:gap-6 lg:px-10">
+        <div className="mr-auto min-w-0 max-w-40 md:mr-2 lg:mr-4 lg:shrink-0">
+          <Link to="/" className="display block pt-1 text-3xl whitespace-nowrap lg:py-2">
+            Event Portal
+          </Link>
+          <UserName className="block text-sm lg:hidden" />
+        </div>
         {/* On phones this is a bar at the bottom of the screen, within reach of a thumb. */}
         <nav
           aria-label="Main"
@@ -85,15 +103,16 @@ export function UserLayout() {
           <Link
             to="/events/new"
             aria-label="Add event"
-            className="press inline-flex min-h-12 items-center gap-1.5 rounded-full bg-signal px-4 font-semibold text-on-signal hover:bg-[#ff7359] md:ml-3 md:min-h-11 md:gap-2 md:px-5"
+            className="press inline-flex min-h-12 items-center gap-1.5 rounded-full bg-signal px-4 font-semibold whitespace-nowrap text-on-signal hover:bg-[#ff7359] md:ml-2 lg:ml-3 md:min-h-11 md:gap-2 md:px-5"
           >
             <Plus size={18} strokeWidth={2.5} aria-hidden />
             <span>
-              Add <span className="max-md:hidden">event</span>
+              Add <span className="max-lg:hidden">event</span>
             </span>
           </Link>
         </nav>
         <LocalClock />
+        <UserName className="max-w-48 font-semibold max-lg:hidden" />
         <div className="flex items-center">
           <ThemeToggle className="hover:bg-black/20" />
           <LogoutButton className="hover:bg-black/20" />
@@ -112,14 +131,15 @@ const sideLink =
   'flex min-h-11 items-center gap-3 rounded-box px-3 font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-bg';
 
 export function AdminLayout() {
-  const user = useUser();
-  if (user.role !== 'ADMIN') return <Navigate to="/" replace />;
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-line bg-surface p-3 max-lg:border-b lg:border-r lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:p-5">
-        <Link to="/" className="display mr-auto px-2 text-3xl lg:mr-0 lg:px-3">
-          Event Portal
-        </Link>
+        <div className="mr-auto min-w-0 px-2 lg:mr-0 lg:px-3">
+          <Link to="/" className="display block text-3xl whitespace-nowrap">
+            Event Portal
+          </Link>
+          <UserName className="block text-sm lg:hidden" />
+        </div>
         <nav aria-label="Admin" className="order-last flex w-full gap-1 lg:order-none lg:flex-col">
           <NavLink to="/admin/events" className={sideLink}>
             <CalendarDays size={18} aria-hidden /> Events
@@ -131,7 +151,7 @@ export function AdminLayout() {
         <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-4 lg:px-3">
           <LocalClock />
           <div className="flex items-center lg:-mx-3 lg:justify-between">
-            <span className="hidden px-3 text-sm lg:block">{user.name}</span>
+            <UserName className="hidden px-3 text-sm font-semibold lg:block" />
             <span className="flex">
               <ThemeToggle className="hover:bg-line" />
               <LogoutButton className="hover:bg-line" />

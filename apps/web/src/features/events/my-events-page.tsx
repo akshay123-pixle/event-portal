@@ -12,7 +12,7 @@ import type { PortalEvent } from '../../lib/types';
 import { DeleteOwnDialog } from './delete-own-dialog';
 import { EventLink, useMorph } from './event-link';
 import { CategoryPath, Picture } from './picture';
-import { PosterWall } from './poster';
+import { cardGrid, PosterWall } from './poster';
 import { useOwnLiveEvents, useRefreshEvents, useWaitingEvents } from './use-events';
 
 function DeleteButton({ event, onDelete }: { event: PortalEvent; onDelete: () => void }) {
@@ -30,7 +30,7 @@ function DeleteButton({ event, onDelete }: { event: PortalEvent; onDelete: () =>
 }
 
 /** Waits in black and white. At the moment the event goes live, colour is drawn across it. */
-function WaitingRow({
+function WaitingCard({
   event,
   clockOffset,
   onEnd,
@@ -47,7 +47,7 @@ function WaitingRow({
   const morph = useMorph(event.id);
   return (
     <li
-      className="tone relative isolate overflow-hidden rounded-box bg-tone-deep text-white"
+      className="tone relative isolate flex overflow-hidden rounded-box bg-tone-deep text-white"
       style={tone.style}
     >
       <Picture
@@ -59,23 +59,23 @@ function WaitingRow({
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-linear-to-r from-tone-deep/90 to-tone-deep/35"
+        className="absolute inset-0 -z-10 bg-linear-to-t from-tone-deep/95 to-tone-deep/40"
       />
-      <div className="flex min-h-80 flex-col justify-between gap-10 p-5 md:p-8">
-        <div className="flex items-start justify-between gap-6">
+      <div className="@container flex min-h-96 flex-1 flex-col justify-between gap-8 p-5">
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="display text-4xl wrap-anywhere md:text-6xl">
+            <h3 className="display text-4xl wrap-anywhere">
               <EventLink id={event.id}>{event.title}</EventLink>
             </h3>
             <CategoryPath path={event.category.path} className="mt-3 text-tone-light" />
           </div>
           <DeleteButton event={event} onDelete={onDelete} />
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div className="flex flex-col items-start gap-6">
           {live ? (
             <p
               role="status"
-              className="display rounded-box bg-signal px-4 py-3 text-6xl text-on-signal md:text-8xl"
+              className="display rounded-box bg-signal px-4 py-3 text-5xl text-on-signal"
             >
               Live now
             </p>
@@ -84,10 +84,10 @@ function WaitingRow({
               until={event.publishAt.utc}
               clockOffset={clockOffset}
               onEnd={onEnd}
-              className="text-[16vw] md:text-9xl"
+              className="text-[min(17cqw,4.5rem)]"
             />
           )}
-          <EventTime time={event.publishAt} size="card" />
+          <EventTime time={event.publishAt} size="card" label={live ? 'Published' : 'Goes live'} />
         </div>
       </div>
     </li>
@@ -175,9 +175,9 @@ export function MyEventsPage() {
             Waiting to go live
             {total > waitingEvents.length && ` (the next ${waitingEvents.length} of ${total})`}
           </h2>
-          <ul className="grid gap-3 px-3 md:gap-4 md:px-4">
+          <ul className={cardGrid}>
             {board.map((event) => (
-              <WaitingRow
+              <WaitingCard
                 key={event.id}
                 event={event}
                 clockOffset={waiting.data.clockOffset}

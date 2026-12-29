@@ -3,11 +3,11 @@ import { Message } from '../components/message';
 import { AdminEventsPage } from '../features/admin/admin-events-page';
 import { LoginPage } from '../features/auth/login-page';
 import { AdminCategoriesPage } from '../features/categories/admin-categories-page';
-import { EventPage } from '../features/events/event-page';
+import { AdminPreviewPage, EventPage } from '../features/events/event-page';
 import { EventsPage } from '../features/events/events-page';
 import { MyEventsPage } from '../features/events/my-events-page';
 import { NewEventPage } from '../features/events/new-event-page';
-import { AdminLayout, RequireLogin, UserLayout } from './layouts';
+import { AdminLayout, RequireAdmin, RequireLogin, UserLayout } from './layouts';
 
 const NotFoundPage = () => (
   <Message
@@ -33,16 +33,25 @@ export const router = createBrowserRouter([
           { path: '/mine', Component: MyEventsPage },
           { path: '/events/new', Component: NewEventPage },
           { path: '/events/:id', Component: EventPage },
+          {
+            Component: RequireAdmin,
+            children: [{ path: '/admin/events/:id', Component: AdminPreviewPage }],
+          },
           { path: '*', Component: NotFoundPage },
         ],
       },
       {
         path: '/admin',
-        Component: AdminLayout,
+        Component: RequireAdmin,
         children: [
-          { index: true, element: <Navigate to="/admin/events" replace /> },
-          { path: 'events', Component: AdminEventsPage },
-          { path: 'categories', Component: AdminCategoriesPage },
+          {
+            Component: AdminLayout,
+            children: [
+              { index: true, element: <Navigate to="/admin/events" replace /> },
+              { path: 'events', Component: AdminEventsPage },
+              { path: 'categories', Component: AdminCategoriesPage },
+            ],
+          },
         ],
       },
     ],

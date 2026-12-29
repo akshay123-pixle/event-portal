@@ -102,7 +102,7 @@ export function PhotoPicker({ photos, onChange, error }: PhotoPickerProps) {
           <ImagePlus size={28} aria-hidden />
           <p className="text-lg font-semibold">Drop photos here, or choose files</p>
           <p id="photos-hint" className="text-sm opacity-80">
-            1 to 10 photos. JPEG, PNG or WebP, up to 5 MB each.
+            1 to 10 photos. JPEG, PNG or WebP, up to 5&nbsp;MB each.
           </p>
         </div>
       </div>
